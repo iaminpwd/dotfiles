@@ -130,7 +130,8 @@ if command -v trufflehog &>/dev/null && trufflehog --version &>/dev/null; then
       echo "🔒 커밋 전 시크릿 스캔 결과 (trufflehog):"
       # 스캔 경로가 임시 디렉토리라 그대로 보여주면 어느 파일인지 알아볼 수 없다.
       # 접두사만 걷어내 저장소 상대 경로로 되돌린다.
-      sed "s#$TMP_STAGED/##g" "$TMP_HOG"
+      # trufflehog 기본 출력의 Raw result 등에는 실제 시크릿 값이 들어 있으므로 값은 가린다.
+      sed "s#$TMP_STAGED/##g" "$TMP_HOG" | sed -E 's/^((Raw(V2)? result|Password|Secret|Token): ).*/\1***/'
       echo "❌ 시크릿 유출이 발견되어 커밋이 차단되었습니다."
       exit 1
     fi

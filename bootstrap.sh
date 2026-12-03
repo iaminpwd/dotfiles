@@ -147,7 +147,9 @@ echo "=> 🚀 Running 'just setup' automatically..."
 
 if command -v trufflehog &>/dev/null; then
   echo "=> 로컬 dotfiles 디렉토리 시크릿 검증 중..."
-  trufflehog filesystem "$SCRIPT_DIR" --no-update --fail || {
+  # Raw result 등에는 실제 시크릿 값이 들어 있으므로 위치·탐지기만 남기고 값은 가린다.
+  hog_out=$(trufflehog filesystem "$SCRIPT_DIR" --no-update --fail 2>&1) || {
+    printf '%s\n' "$hog_out" | sed -E 's/^((Raw(V2)? result|Password|Secret|Token): ).*/\1***/'
     echo "❌ [Hard Block] 시크릿 유출 의심 내역이 발견되어 즉시 작업을 중단합니다." >&2
     exit 1
   }

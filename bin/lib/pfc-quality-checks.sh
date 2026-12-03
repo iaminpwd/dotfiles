@@ -382,10 +382,16 @@ validate_security() {
     fi
   elif has_tool trufflehog; then
     log_info "Running trufflehog filesystem scan..."
-    if ! trufflehog filesystem --no-update --fail .; then
+    local tmp_hog
+    tmp_hog=$(mktemp)
+    if ! trufflehog filesystem --no-update --fail . >"$tmp_hog" 2>&1; then
+      # Raw result 등에는 실제 시크릿 값이 들어 있으므로 위치·탐지기만 남기고 값은 가린다.
+      sed -E 's/^((Raw(V2)? result|Password|Secret|Token): ).*/\1***/' "$tmp_hog"
+      rm -f "$tmp_hog"
       echo "❌ [ERROR] 시크릿(비밀키/토큰) 유출이 감지되어 커밋이 중단되었습니다."
       return 1
     fi
+    rm -f "$tmp_hog"
     log_info "[SUCCESS] Trufflehog secret scan passed."
   else
     log_info "[WARNING] Neither trivy nor trufflehog is installed. Skipping security scanning."
