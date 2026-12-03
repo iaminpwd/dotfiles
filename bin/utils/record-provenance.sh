@@ -1,22 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# macOS 기본 BSD readlink에는 -f가 없다. symlink로 호출해도 원본 저장소의
-# lib/ 및 contexts/를 찾도록 plain readlink와 물리 경로만 사용한다.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 rp_resolve_script_path() {
-  local path=$1 dir target hops=0
-  while [ -L "$path" ]; do
-    hops=$((hops + 1))
-    [ "$hops" -le 40 ] || return 1
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 RECORD_PROVENANCE_SCRIPT_PATH=$(rp_resolve_script_path "${BASH_SOURCE[0]}") || {

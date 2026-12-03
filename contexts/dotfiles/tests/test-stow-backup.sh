@@ -346,7 +346,7 @@ fi
 # 6. A late live foreign directory symlink used to block *after* earlier
 # stale directory links had already been moved. Validate the whole directory
 # inventory before any mutation; determine find order from the fixture rather
-# than assuming GNU/BSD filesystem traversal order.
+# than assuming a particular filesystem traversal order.
 CASE6="$TMP/case6"
 mkdir -p "$CASE6/dotfiles/pkg/.alpha" "$CASE6/dotfiles/pkg/.omega" "$CASE6/home" "$CASE6/external"
 printf 'managed alpha\n' >"$CASE6/dotfiles/pkg/.alpha/config"

@@ -154,7 +154,7 @@ jobs:
           # Route the flag only to the top-level preflight inside run-suite.
           # Domain fixtures run in independent contexts; inheriting the flag
           # in all test runners could change their isolated test contracts.
-          RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify || result=$?
+          just verify-ci || result=$?
           if [ -f "$DOTFILES_SUITE_TIMING_LOG" ]; then
             echo "=== dotfiles test durations (seconds, slowest first) ==="
             sort -t "$(printf '\t')" -k2,2nr "$DOTFILES_SUITE_TIMING_LOG"
@@ -163,22 +163,12 @@ jobs:
           fi
           exit "$result"
 
-  # bootstrap.sh가 지원 OS에서 끝까지 동작하고 재실행해도 안전한지(멱등성) 검증.
-  # RHEL(dnf)은 네이티브 러너가 없고, 컨테이너로 대체하면 ansible docker 롤의 systemd 요구를
-  # 못 채워 무관한 이유로 실패하므로 이번 범위에서 제외한다.
+  # bootstrap.sh가 Ubuntu에서 끝까지 동작하고 재실행해도 안전한지(멱등성) 검증.
   bootstrap-smoke:
     needs: bootstrap-changes
     if: needs.bootstrap-changes.outputs.run == 'true'
-    name: Bootstrap Smoke (${{ matrix.name }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: debian
-            os: ubuntu-latest
-          - name: macos
-            os: macos-latest
-    runs-on: ${{ matrix.os }}
+    name: Bootstrap Smoke (ubuntu)
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     # verify job과 동일한 이유(mise github: 백엔드 rate limit 회피)로 GITHUB_TOKEN을 넘긴다.
     env:
@@ -191,19 +181,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # macos-latest 기본 tap인 aws/tap(미사용, untrusted)이 이후 모든 brew 호출마다 경고를 띄운다.
-      # 신뢰 범위를 넓히는 대신 안 쓰는 tap 자체를 제거해 경고를 없앤다.
-      - name: Untap unused pre-installed Homebrew tap (aws/tap)
-        if: runner.os == 'macOS'
-        run: brew untap aws/tap || true
-
       - name: Bootstrap (1st run)
         run: ./bootstrap.sh < /dev/null
 
-      # exit code만으론 "안 죽었다"만 증명되므로, README 성공 기준(도구/symlink/AI 룰 주입)을 별도 확인.
-      # 1st/2nd run 양쪽에서 동일 검증을 호출하므로 스크립트로 SSOT화(.github/scripts/verify-bootstrap-env.sh).
-      - name: Verify environment matches README's success criteria (after 1st run)
-        run: bash .github/scripts/verify-bootstrap-env.sh
+      # README 성공 기준(도구/symlink/AI 룰 주입)은 bootstrap.sh가 매 실행 끝에
+      # .github/scripts/verify-bootstrap-env.sh로 직접 검증하므로 별도 단계를 두지 않는다.
 
       - name: Bootstrap (2nd run - idempotency check)
         run: |
@@ -212,9 +194,6 @@ jobs:
           ./bootstrap.sh < /dev/null | tee "$SECOND_BOOTSTRAP_LOG"
           bash .github/scripts/assert-idempotent-ansible-recap.sh "$SECOND_BOOTSTRAP_LOG"
 
-      - name: Verify environment matches README's success criteria (after 2nd run)
-        run: bash .github/scripts/verify-bootstrap-env.sh
-
       # Run only after bootstrap installed GNU Stow + Ansible. Deliberately
       # inject EIO on the second real symlink syscall in a disposable HOME.
       - name: Verify real GNU Stow I/O failure recovery
@@ -222,7 +201,7 @@ jobs:
           STOW_REQUIRE_REAL: '1'
         run: |
           # bootstrap.sh exports mise shims only in its own process; a new
-          # GitHub Actions step starts with a fresh PATH (notably on macOS).
+          # GitHub Actions step starts with a fresh PATH.
           export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
           bash contexts/dotfiles/tests/test-stow-backup.sh
           bash contexts/dotfiles/tests/test-stow-real-failure.sh

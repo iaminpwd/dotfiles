@@ -91,8 +91,8 @@ git -c core.hooksPath=/dev/null commit -qm 'test: 회귀 수정'
 test_modified=$(git rev-parse HEAD)
 check false EVENT_NAME=push BEFORE_SHA="$agents_modified" AFTER_SHA="$test_modified"
 
-# Debian/macOS Smoke가 직접 실행하는 모든 테스트는 일반 비배포 테스트와 달리
-# 내용 변경만으로도 두 OS 검증이 다시 실행돼야 한다 (push/PR 모두).
+# Ubuntu Smoke가 직접 실행하는 모든 테스트는 일반 비배포 테스트와 달리
+# 내용 변경만으로도 smoke 검증이 다시 실행돼야 한다 (push/PR 모두).
 last_smoke_sha="$test_modified"
 for smoke_test in "${smoke_tests[@]}"; do
   printf 'stow-test-v2\n' >"contexts/dotfiles/tests/$smoke_test"

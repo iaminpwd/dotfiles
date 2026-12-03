@@ -15,9 +15,11 @@ _canonicalize() {
 
 # Backup paths are resolved relative to a no-follow parent dirfd by Python.
 # Revalidating a string path here would leave a race between check and mv.
+# 성공한 이동만 [BACKUP] 표식으로 알린다. Ansible이 이 표식으로 changed를 판정한다.
 _safe_backup() {
   python3 "$(dirname "${BASH_SOURCE[0]}")/stow-safe-backup.py" \
-    "$HOME_DIR" "$1" "$BACKUP_TIMESTAMP"
+    "$HOME_DIR" "$1" "$BACKUP_TIMESTAMP" || return
+  echo "[BACKUP] $1"
 }
 
 # TARGET이 이미 심볼릭 링크인데 stow 소유 형식이 아니면 백업으로 치운다. 절대경로

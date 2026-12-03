@@ -6,7 +6,7 @@ set -euo pipefail
 
 # 이 저장소가 실제로 링크를 심는 깊이까지 훑는다. 예전엔 -maxdepth 2 였는데, 그러면
 # ansible ai_agent 롤이 거는 링크가 하나도 사정권에 들지 않았다(실측한 현재 배치):
-#   ~/.local/bin/<script>.sh                     깊이 3
+#   ~/.local/bin/<script>.sh                     깊이 3   (과거 배치, 현재는 평탄화하지 않음)
 #   ~/.claude/skills/<skill>/SKILL.md            깊이 4
 #   ~/.gemini/config/skills/<skill>/<file>       깊이 5   <- 가장 깊다
 # 실측: 폐기 스킬을 지운 뒤 ~/.local/bin 에 남아 있던 깨진 링크 3개를 이 탐지기가

@@ -6,17 +6,25 @@
 set -euo pipefail
 export ANSIBLE_HOME="$HOME/.cache/ansible"
 # 실행 경로나 심볼릭 링크 체인에 무관하게 실제 저장소 루트를 찾는다.
-# mise 설치 이전에 실행되므로 macOS 기본 BSD readlink와도 호환돼야 한다.
-SOURCE="${BASH_SOURCE[0]}"
-while [ -L "$SOURCE" ]; do
-  SOURCE_DIR=$(cd -P "$(dirname "$SOURCE")" && pwd)
-  LINK_TARGET=$(readlink "$SOURCE")
-  case "$LINK_TARGET" in
-  /*) SOURCE="$LINK_TARGET" ;;
-  *) SOURCE="$SOURCE_DIR/$LINK_TARGET" ;;
-  esac
-done
-SCRIPT_DIR=$(cd -P "$(dirname "$SOURCE")" && pwd)
+SCRIPT_DIR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+
+# WSL에서 Windows 드라이브(/mnt/<드라이브>)에 클론하면 권한·실행 비트·심볼릭 링크가
+# 깨진다. 설치를 시작하기 전에 Linux 홈 아래로 옮기도록 안내하고 중단한다.
+case "$SCRIPT_DIR" in
+/mnt/[a-zA-Z] | /mnt/[a-zA-Z]/*)
+  if grep -qi microsoft /proc/version 2>/dev/null; then
+    echo "❌ WSL의 Windows 드라이브 경로($SCRIPT_DIR)에서는 실행할 수 없습니다. ~/ 아래에 클론한 뒤 다시 실행하십시오." >&2
+    exit 1
+  fi
+  ;;
+esac
+
+# 이 저장소는 Ubuntu(WSL2 포함) 전용이다. 다른 배포판·OS에서는 설치를 시작하지 않는다.
+# shellcheck disable=SC1091 # 시스템 파일이라 정적 분석 대상이 아니다.
+if ! (. /etc/os-release 2>/dev/null && [ "${ID:-}" = ubuntu ]); then
+  echo "❌ 이 dotfiles는 Ubuntu 전용입니다. /etc/os-release의 ID가 ubuntu가 아닙니다." >&2
+  exit 1
+fi
 
 # Linux 최소 설치에서도 root 사용자는 sudo 없이 bootstrap할 수 있어야 한다.
 # 일반 사용자는 sudo를 사용하고, 둘 다 불가능하면 command-not-found 대신 명확히 차단한다.
@@ -50,20 +58,6 @@ warn_docker_group_refresh() {
   fi
 }
 
-# RHEL 호환 배포판은 EPEL release 패키지가 기본 dnf 저장소에 없을 수 있다.
-# rpm의 %{rhel} 매크로가 숫자로 해석되는 Enterprise Linux 계열에서만, 해당 메이저
-# 버전의 Fedora EPEL release RPM을 직접 설치한다. Fedora 등 다른 dnf 계열은 건너뛴다.
-install_epel_release() {
-  local os_major=""
-  os_major="$(rpm -E '%{rhel}' 2>/dev/null || true)"
-  case "$os_major" in
-  '' | '%{rhel}' | *[!0-9]*)
-    return 0
-    ;;
-  esac
-  run_as_root dnf install -y "https://dl.fedoraproject.org/pub/epel/epel-release-latest-${os_major}.noarch.rpm"
-}
-
 # mise 도구 설치까지는 설정 링크가 아직 없으므로, 저장소의 버전 정본을
 # 임시 글로벌 설정으로 직접 읽는다. Python이 설치된 뒤에만 안전한 dirfd
 # 기반 Stow 설치기로 HOME에 링크를 만든다. 환경 변수는 이 단계에만 적용한다.
@@ -94,46 +88,20 @@ bootstrap_mise_config() {
 # ansible보다 먼저 링크해야 해서(아래 3단계) 여기서 미리 확보해둔다.
 # gnupg(gpg)는 아래 2단계에서 mise 설치 스크립트의 GPG 서명을 검증하는 데 필요해
 # ansible packages 롤(Docker GPG 검증용)보다 먼저 여기서 확보해둔다.
-if command -v apt-get &>/dev/null; then
-  run_as_root apt-get update -qq
-  run_as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y curl git unzip stow gnupg gawk
-elif command -v dnf &>/dev/null; then
-  # RHEL/Rocky/Alma/CentOS 등 Enterprise Linux 계열은 stow를 위해 EPEL이 필요할 수 있다.
-  # stock RHEL은 bare "epel-release" 패키지가 기본 저장소에 없으므로 direct RPM으로 bootstrap.
-  if ! command -v stow &>/dev/null; then
-    install_epel_release
-  fi
-  run_as_root dnf install -y curl git unzip stow gnupg2 gawk
-elif command -v brew &>/dev/null; then
-  # macOS는 기본 내장 도구 활용, stow/gnupg만 별도 설치
-  if ! command -v stow &>/dev/null; then
-    brew install stow
-  fi
-  if ! command -v gpg &>/dev/null; then
-    brew install gnupg
-  fi
-else
-  echo "❌ 지원하지 않는 운영체제/패키지 매니저입니다." >&2
-  exit 1
-fi
+run_as_root apt-get update -qq
+run_as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y curl git unzip stow gnupg gawk
 
 # 2. 도구 버전 관리자(mise) 설치
 # 공급망 검증(공식 GPG 키로 설치 스크립트 서명 확인)은 bin/utils/install-mise.sh 에 있다.
 # CI(.github/workflows/ci.yml verify job)도 같은 스크립트를 부른다 — 예전엔 CI 만
 # `curl | sh` 라 같은 저장소가 두 가지 신뢰 수준으로 mise 를 들이고 있었다.
 #
-# 참고: mise 문서의 "공식 저장소" 설치(apt는 extrepo, dnf는 ppa)는 실측 결과 미채택 —
-# apt: Debian 공식 extrepo-data 큐레이션 목록에 mise 항목이 없어 `extrepo enable mise`가
-# 실패. dnf: ppa:jdxcode/mise는 Launchpad 기반이라 Ubuntu 전용이라 dnf 계열엔 해당 없음.
-# 배포판에 좌우되지 않는 GPG 서명 검증 방식을 모든 OS에 공통 적용한다.
 bash "$SCRIPT_DIR/bin/utils/install-mise.sh"
 
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
 
-# 3. 글로벌 도구(Ansible, Just) 설치 (mise 활용)
-echo "=> Installing Ansible & Just via mise & pipx..."
-# ansible-core와 just는 pipx/직접 설치 패턴 대신, mise 환경(config.toml)에 위임하여 SSOT를 유지합니다.
-
+# 3. 글로벌 도구(Ansible, Just 등) 설치
+# ansible-core와 just는 별도 설치 대신 mise 환경(config.toml)에 위임하여 SSOT를 유지합니다.
 echo "========================================================="
 echo "=> 🚀 Running 'mise install' automatically..."
 # PATH 는 바로 위(mise 설치 직후)에서 shims 와 함께 이미 확정했다. 여기서 다시 export
@@ -142,12 +110,11 @@ echo "=> 🚀 Running 'mise install' automatically..."
 # GNU Stow의 경로 기반 쓰기 대신 dirfd 기반 설치를 사용해 symlink 교체 경쟁을 방어한다.
 bootstrap_mise_config
 
-echo "========================================================="
-echo "=> 🚀 Running 'just setup' automatically..."
-
 if command -v trufflehog &>/dev/null; then
   echo "=> 로컬 dotfiles 디렉토리 시크릿 검증 중..."
-  trufflehog filesystem "$SCRIPT_DIR" --no-update --fail || {
+  # Raw result 등에는 실제 시크릿 값이 들어 있으므로 위치·탐지기만 남기고 값은 가린다.
+  hog_out=$(trufflehog filesystem "$SCRIPT_DIR" --no-update --fail 2>&1) || {
+    printf '%s\n' "$hog_out" | sed -E 's/^((Raw(V2)? result|Password|Secret|Token): ).*/\1***/'
     echo "❌ [Hard Block] 시크릿 유출 의심 내역이 발견되어 즉시 작업을 중단합니다." >&2
     exit 1
   }
@@ -157,6 +124,8 @@ chmod +x "$SCRIPT_DIR/stow/git/.githooks/pre-commit" "$SCRIPT_DIR/stow/git/.gith
 
 cd "$SCRIPT_DIR" || exit 1
 
+echo "========================================================="
+echo "=> 🚀 Running 'just setup' automatically..."
 if command -v just &>/dev/null; then
   just setup
 elif [ -x "$HOME/.local/share/mise/shims/just" ]; then
@@ -177,11 +146,9 @@ if [ ! -f "$HOME/.gitconfig.local" ]; then
   read -r -p "Git 사용자 이름 (예: 홍길동): " git_name || true
   read -r -p "Git 이메일 주소: " git_email || true
   if [ -n "$git_name" ] && [ -n "$git_email" ]; then
-    cat >"$HOME/.gitconfig.local" <<EOF
-[user]
-    name = $git_name
-    email = $git_email
-EOF
+    # 이름·이메일에 " 나 \ 가 있어도 gitconfig 형식이 깨지지 않도록 git이 직접 이스케이프하게 한다.
+    git config --file "$HOME/.gitconfig.local" user.name "$git_name"
+    git config --file "$HOME/.gitconfig.local" user.email "$git_email"
     echo "✅ ~/.gitconfig.local 생성 완료."
   else
     echo "⏭️ Git 설정 건너뜀 (추후 ~/.gitconfig.local 에 직접 설정 가능)"
@@ -270,11 +237,4 @@ bash "$SCRIPT_DIR/.github/scripts/verify-bootstrap-env.sh"
 echo "✅ Bootstrap 및 전체 환경 셋업(Ansible & mise)이 성공적으로 완료되었습니다!"
 echo "💡 변경된 환경 변수 및 쉘 환경을 적용하려면 'exec zsh' 를 실행하세요."
 warn_docker_group_refresh
-# ansible docker 롤의 안내 태스크는 다른 롤들 출력에 파묻혀 놓치기 쉬우므로,
-# 실제로 눈에 띄는 스크립트 맨 마지막에 한 번 더 띄운다.
-if [ "$(uname)" = "Darwin" ]; then
-  echo "🐳 macOS는 Docker Engine을 네이티브로 설치할 수 없습니다."
-  echo "   https://www.docker.com/products/docker-desktop 에서 Docker Desktop을 직접 설치하거나,"
-  echo "   Colima/OrbStack 같은 경량 대안을 사용하십시오."
-fi
 echo "========================================================="

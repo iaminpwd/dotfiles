@@ -1,38 +1,10 @@
 #!/usr/bin/env bash
 # Stop용 핵심 회귀 테스트 선택. 도메인 스위트와 전체 회귀 검증은 CI/명시적 실행에 남긴다.
-# macOS의 /bin/bash 3.2에는 아래 declare -A가 없다. Stop/GUI처럼 제한된
-# PATH에서 시작해도 선택기와 자식 테스트가 동일한 현대 Bash를 사용하게 한다.
-if [ "${BASH_VERSINFO[0]}" -lt 4 ] ||
-  { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 4 ]; }; then
-  for candidate in /opt/homebrew/bin/bash /usr/local/bin/bash "${HOME:-}/.local/share/mise/shims/bash"; do
-    # shellcheck disable=SC2016
-    if [ -x "$candidate" ] &&
-      "$candidate" -c '[[ "${BASH_VERSINFO[0]}" -gt 4 || ( "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 4 ) ]]' >/dev/null 2>&1; then
-      PATH="$(dirname "$candidate"):$PATH"
-      export PATH
-      exec "$candidate" "$0" "$@"
-    fi
-  done
-  echo '[ERROR] Stop regression selector requires Bash 4.4+.' >&2
-  exit 2
-fi
 set -euo pipefail
 
-# GNU readlink -f는 macOS 기본 BSD readlink에 없다. 이 selector는 Stop hook에서 호출되므로
-# Homebrew coreutils의 gnubin PATH를 전제로 하지 않고 plain readlink + cd -P로 자기
-# symlink 체인을 해석한다.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 SCRIPT_PATH=$(canonical_path "${BASH_SOURCE[0]}")
