@@ -2,7 +2,7 @@
 # Security & Policy Validation
 trivy = "0.76.2"
 conftest = "0.71.1"
-cosign = "3.1.4"
+cosign = "3.1.6"
 trufflehog = "3.99.9"
 shellcheck = "0.11.0"
 shfmt = "3.14.1"
@@ -13,10 +13,10 @@ checkov = "3.4.5"
 "pipx:yamllint" = "1.38.0"
 # ansible/ansible-lint/yamllint 등 pipx 계열 도구는 aqua 바이너리가 없어 pip 기반 설치가 불가피함.
 # 대신 uv를 설치해두면 mise pipx 백엔드가 자동으로 uvx를 사용해 설치 로그/속도가 개선됨.
-uv = "0.13.8"
+uv = "0.13.10"
 # ansible은 mise 레지스트리에서 uvx=false로 고정돼 있어 uv가 있어도 uvx로 대체되지 않고
 # 반드시 실제 pipx 바이너리를 요구함. 위 uv만으로는 부족해 별도로 설치해둔다.
-pipx = "1.18.16"
+pipx = "1.18.19"
 
 # Container Image Supply Chain (SBOM/Vuln/Layer Analysis)
 syft = "1.55.0"
@@ -28,9 +28,9 @@ dive = "0.13.1"
 terraform = "1.17.2"
 ansible = "14.6.0"
 "pipx:ansible-lint" = "26.10.1"
-terragrunt = "1.2.2"
+terragrunt = "1.2.3"
 tflint = "0.65.0"
-infracost = "0.10.49"
+infracost = "0.10.51"
 terraform-docs = "0.24.0"
 
 # Cloud Services
@@ -40,7 +40,7 @@ gcloud = "593.0.0"
 "pipx:aws-sam-cli" = "1.170.0"
 
 # Kubernetes & Containers
-kubectl = "1.37.2"
+kubectl = "1.37.3"
 kubectx = "0.11.0"
 k9s = "0.51.0"
 helm = "4.3.2"
@@ -49,12 +49,12 @@ kube-linter = "0.8.3"
 hadolint = "2.15.1"
 helm-docs = "1.14.2"
 kyverno = "1.19.2"
-pluto = "5.24.5"
+pluto = "5.24.6"
 yq = "4.54.3"
 
 # Local Testing & Mocking
 k3d = "5.9.0"
-act = "0.2.98"
+act = "0.2.99"
 
 # Runtimes / Programming Languages
 node = "24.22.3"
