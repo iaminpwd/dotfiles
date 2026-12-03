@@ -2,7 +2,7 @@
 """
 drawio-gen 스킬 공용 레이아웃 툴킷.
 
-010-drawio-xml-standard.md §10(레이아웃 계산 원칙)을 코드로 강제하기 위한 헬퍼 모음.
+015-layout-calculation-standard.md(레이아웃 계산 원칙)을 코드로 강제하기 위한 헬퍼 모음.
 다이어그램 생성 스크립트에서 이 모듈을 import해서 쓰고, 좌표를 손으로
 하드코딩하지 마십시오. 실제 아키텍처 다이어그램 작업에서 겪은 버그(빈 공간 과다,
 형제 컨테이너 겹침, 헤더-자식 텍스트 겹침, 계단식 정렬)를 재발 방지하기 위해
@@ -33,9 +33,9 @@ IW, IH = 60, 60          # 표준 아이콘 크기
 IW_SMALL, IH_SMALL = 40, 40  # ENI 등 소형 커넥터 아이콘 크기
 GX, GY = 35, 70          # 아이콘 간 기본 간격 (GY는 2줄 라벨 공간 포함)
 # 사용자가 선호 스타일로 지목한 참고 다이어그램의 실측 간격에 맞춘 값. 과거 "빈 공간
-# 과다" 버그(§10) 재발 방지를 위해 PAD=20/GX=30/GY=55로 타이트하게 줄였다가, "너무
+# 과다" 버그(015) 재발 방지를 위해 PAD=20/GX=30/GY=55로 타이트하게 줄였다가, "너무
 # 빡빡해 보인다"는 피드백을 받아 중간 수준으로 다시 넓혔다. 콘텐츠 기준 역산 원칙
-# (§10 "컨테이너 크기는 콘텐츠로부터 역산")은 그대로 유지하고 간격 상수만 조정한
+# (015 "컨테이너 크기는 콘텐츠로부터 역산")은 그대로 유지하고 간격 상수만 조정한
 # 것이므로, 이 값을 더 키우더라도 고정 캔버스 크기를 하드코딩하지는 말 것.
 PAD = 25                 # 컨테이너 내부 여백
 # 형제 컨테이너(서브넷/VPC 등) 사이 간격. hstack()/vstack() 이 기본값으로 쓴다.
@@ -58,19 +58,19 @@ FONT_SUBLABEL = 10       # 아이콘 서브라벨([AZ-A, C] 등)
 
 
 # ────────────────────────────────────────────────────────────────
-# 레이아웃 계산 헬퍼 — §10 규칙을 코드로 강제
+# 레이아웃 계산 헬퍼 — 015 규칙을 코드로 강제
 # ────────────────────────────────────────────────────────────────
 def grid(n, cols, iw=IW, ih=IH, gx=GX, gy=GY, pad=PAD):
     """n개 아이콘을 cols열 격자로 배치. PAD 기준 상대좌표 목록과 콘텐츠(w,h) 반환.
 
-    §10 "노드 5개 초과 시 격자/스택 계산 함수 사용" 규칙의 구현체.
+    015 "노드 5개 초과 시 격자/스택 계산 함수 사용" 규칙의 구현체.
     아이콘을 한 줄로만 쭉 늘어놓지 말고 이 함수로 감싸십시오.
     """
     pos = [(pad + (i % cols) * (iw + gx), pad + (i // cols) * (ih + gy)) for i in range(n)]
     rows = -(-n // cols) if n else 0
     # 폭은 실제로 채워진 열 수로 낸다. cols 를 그대로 쓰면 아이콘이 열 수보다 적을 때
     # 빈 칸까지 폭에 포함되어(예: grid(2, 4) -> 345px, 실제 콘텐츠 155px) 그 차이가
-    # subnet_box_size() 를 타고 컨테이너 폭이 된다 — §10 "컨테이너 크기는 콘텐츠로부터
+    # subnet_box_size() 를 타고 컨테이너 폭이 된다 — 015 "컨테이너 크기는 콘텐츠로부터
     # 역산" 위반이자 이 파일 상단 주석이 재발 방지를 명시한 "빈 공간 과다" 그 버그다.
     eff_cols = min(n, cols)
     w = eff_cols * iw + (eff_cols - 1) * gx if n else 0
@@ -81,7 +81,7 @@ def grid(n, cols, iw=IW, ih=IH, gx=GX, gy=GY, pad=PAD):
 def hstack(sizes, gap=GAP_SIBLING):
     """가로로 나열할 요소들의 크기(width) 목록 → 각 요소의 x좌표 목록, 전체 너비.
 
-    §10 "형제 간 간격은 고정 gap 상수로 관리" 규칙의 구현체.
+    015 "형제 간 간격은 고정 gap 상수로 관리" 규칙의 구현체.
     서브넷/컨테이너 배치용이므로 아이콘 간격(GX)이 아니라 GAP_SIBLING 을 기본으로 쓴다.
     """
     xs, x = [], 0
@@ -104,7 +104,7 @@ def vstack(sizes, gap=GAP_SIBLING):
 
 
 def offset_by_header(ys, header_height):
-    """§10 "헤더 높이만큼 자식 y 오프셋 필수" 규칙 — vstack 결과에 부모 헤더 높이를 더함.
+    """015 "헤더 높이만큼 자식 y 오프셋 필수" 규칙 — vstack 결과에 부모 헤더 높이를 더함.
 
     이걸 빼먹으면 부모 컨테이너 제목과 첫 번째 자식의 헤더 텍스트가 겹칩니다.
     (his-infra 작업에서 실제로 이 버그가 2번 발생했습니다.)
@@ -115,7 +115,7 @@ def offset_by_header(ys, header_height):
 def row_height(*heights):
     """같은 행에 놓일 형제 컨테이너들의 자연 높이 목록 → 통일할 행 높이(최댓값).
 
-    §10 "같은 시각적 행의 형제 컨테이너는 높이를 통일" 규칙의 구현체.
+    015 "같은 시각적 행의 형제 컨테이너는 높이를 통일" 규칙의 구현체.
     반환값을 그 행의 모든 컨테이너 height 인자로 동일하게 사용하십시오.
     """
     return max(heights) if heights else 0
@@ -138,7 +138,7 @@ def uniform_row(*wh_pairs):
 def subnet_box_size(content_w, content_h, header=HEADER_SUBNET, extra_below=0, pad=PAD):
     """아이콘 격자 콘텐츠 크기 → 서브넷 컨테이너 전체 (width, height).
 
-    §10 "컨테이너 크기는 콘텐츠로부터 역산" 규칙의 구현체.
+    015 "컨테이너 크기는 콘텐츠로부터 역산" 규칙의 구현체.
     """
     return content_w + pad * 2, header + content_h + extra_below + pad
 
@@ -426,7 +426,7 @@ def validate(path):
 
     color_violations = []
 
-    # 형제 노드 간 사각형 겹침 검사 (§10 신규 규칙)
+    # 형제 노드 간 사각형 겹침 검사 (015 신규 규칙)
     def abs_pos(cid):
         return _abs_geom(cells, cid)
 
@@ -447,7 +447,7 @@ def validate(path):
                 if overlaps(kids[i], kids[j]):
                     lines.append(f"[WARN] 형제 노드 겹침 (parent={parent}): {kids[i]} vs {kids[j]}")
 
-    # 같은 행(row) 형제 컨테이너 높이 통일 검사 (§10 "형제 컨테이너는 높이를 통일")
+    # 같은 행(row) 형제 컨테이너 높이 통일 검사 (015 "형제 컨테이너는 높이를 통일")
     # row_height()/uniform_row()로 통일 높이를 계산해놓고 실제 컨테이너 height
     # 인자에는 반영하지 않으면 바닥선이 어긋나는 회귀가 생긴다. 같은 parent 밑에서
     # y좌표(행 시작선)가 사실상 같은데 height가 다른 swimlane 형제가 있으면,

@@ -19,21 +19,15 @@ setopt HIST_REDUCE_BLANKS       # 명령어 내의 불필요한 공백 제거 �
 setopt SHARE_HISTORY            # 여러 터미널 창 간에 히스토리 실시간 공유
 
 # --- [인프라 엔지니어 필수 설정] ---
-# bin/{hooks,utils,linters}의 실행 스크립트는 ansible ai_agent 롤이 ~/.local/bin에
-# 이미 심볼릭 링크하므로 여기서 dotfiles 하위 경로를 따로 PATH에 또 추가하지 않는다.
-# bin/lib은 소스 전용이라 원래도 실행 권한이 없어 ansible이 링크하지 않고, 항상
-# 소스하는 스크립트의 상대 경로로만 불려 PATH가 필요 없다.
-export PATH="$HOME/.local/bin:$PATH"
+# PATH(mise shims, ~/.local/bin)는 비대화형 셸에도 적용되도록 .zshenv에서 설정한다.
 
 # Ansible 캐시/찌꺼기 프로젝트 오염 방지 (XDG 호환 캐시 디렉토리로 격리)
 export ANSIBLE_HOME="$HOME/.cache/ansible"
 
 # 1. 파일/에디터 관련
-# OS별 파일 탐색기 별칭 분기 처리 (WSL, 리눅스, macOS)
+# 파일 탐색기 별칭 (WSL은 Windows 탐색기, 그 외 Ubuntu 데스크톱은 xdg-open)
 if grep -qi microsoft /proc/version 2>/dev/null; then
   alias e='explorer.exe .'
-elif [[ "$OSTYPE" == darwin* ]]; then
-  alias e='open .'
 elif command -v xdg-open &>/dev/null; then
   alias e='xdg-open .'
 fi
@@ -43,7 +37,6 @@ alias ll='ls -alF'
 # 2. Kubernetes 관련 (mise로 설치된 도구 연동)
 alias k='kubectl'
 alias kx='kubectx'
-alias kn='kubens'
 alias kgp='kubectl get pods'
 alias kgs='kubectl get svc'
 alias kga='kubectl get all'

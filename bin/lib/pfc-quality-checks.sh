@@ -16,8 +16,6 @@
 # `aws_s3_bucket.results` 줄이 매치되어 "Extended Support 추가 요금 감지"로 커밋이 막혔다.
 # 이 검증기는 전역 core.hooksPath 훅이라 임의 저장소가 그 오탐을 그대로 맞는다.
 #
-# \b 대신 문자 클래스를 쓰는 이유는 이식성이다. 이 훅은 macOS 에서도 도는데 BSD grep 은
-# \b 를 GNU 와 같게 해석한다는 보장이 없다(같은 사유로 아래 trivy 출력 정리도 sed -E 를 쓴다).
 PFC_EXTENDED_SUPPORT_PATTERN='Extended Support|Long Term Support|(^|[^A-Za-z])LTS([^A-Za-z]|$)'
 
 # 1. Shell Script Validation
@@ -287,6 +285,9 @@ validate_security() {
     local db_ttl=86400
     local timestamp_file="$REPO_ROOT/.agent-state/trivy-db-update.timestamp"
     local skip_flags=()
+    # vuln DB는 vuln 스캔에서만 받는다. 시크릿 스캔만 돈 실행이 타임스탬프를 갱신하면
+    # 이후 24시간 동안 --skip-db-update로 vuln 스캔이 DB 없이 실패하므로 따로 추적한다.
+    local vuln_db_refreshed=0
 
     local now
     now=$(date +%s)
@@ -346,11 +347,6 @@ validate_security() {
         --skip-dirs '**/tests/fixtures*' . >"$tmp_vuln" 2>&1; then
         # 결과 테이블에 취약점이 있는지 확인 (Total: 0 이 아닌 경우)
         # Trivy 출력에 ANSI 색상 코드가 포함되어 있을 수 있으므로 제거 후 검사
-        #
-        # `sed -r` 과 `\x1B` 는 둘 다 GNU sed 전용이다. 이 검증기는 전역 core.hooksPath
-        # 훅으로 macOS 에서도 도는데, BSD sed 는 -r 을 모르는 옵션으로 거절하고 \x 이스케이프도
-        # 해석하지 않는다. 그러면 이 대입이 실패하고 set -e 가 pre-flight-check 전체를
-        # 죽인다. POSIX 호환인 -E 와, ESC 문자를 printf 로 만들어 넘기는 방식으로 바꾼다.
         local clean_out esc
         esc=$(printf '\033')
         clean_out=$(sed -E "s/${esc}\[[0-9;]*[mK]//g" "$tmp_vuln")
@@ -360,27 +356,35 @@ validate_security() {
           cat "$tmp_vuln"
         fi
         rm -f "$tmp_vuln"
+        [ "${#skip_flags[@]}" -eq 0 ] && vuln_db_refreshed=1
         log_info "[SUCCESS] Trivy vuln/misconfig scan passed."
       else
         cat "$tmp_vuln"
         rm -f "$tmp_vuln"
-        log_info "[WARNING] Trivy vuln/misconfig scan failed to run (see output above). Continuing without blocking the commit."
+        # QUIET 기본값에서도 실행 실패가 숨지 않도록 log_info가 아닌 직접 출력을 쓴다.
+        echo "[WARNING] Trivy vuln/misconfig scan failed to run (see output above). Continuing without blocking the commit." >&2
       fi
     else
       log_info "[INFO] '$GLOBAL_TARGET_MODE' 모드 — 경고 전용 vuln/misconfig 스캔은 --all/--changed 에서만 수행합니다."
     fi
 
-    # 업데이트 진행 시 캐시 최신화 (쓰기 실패 시 무시, stderr 억제를 위해 리다이렉션 순서 주의)
-    if [ "${#skip_flags[@]}" -eq 0 ]; then
+    # vuln 스캔이 DB를 실제로 받아 성공했을 때만 캐시 최신화 (쓰기 실패 시 무시, stderr 억제를 위해 리다이렉션 순서 주의)
+    if [ "$vuln_db_refreshed" -eq 1 ]; then
       mkdir -p "$(dirname "$timestamp_file")" 2>/dev/null || true
       echo "$now" 2>/dev/null >"$timestamp_file" || true
     fi
   elif has_tool trufflehog; then
     log_info "Running trufflehog filesystem scan..."
-    if ! trufflehog filesystem --no-update --fail .; then
+    local tmp_hog
+    tmp_hog=$(mktemp)
+    if ! trufflehog filesystem --no-update --fail . >"$tmp_hog" 2>&1; then
+      # Raw result 등에는 실제 시크릿 값이 들어 있으므로 위치·탐지기만 남기고 값은 가린다.
+      sed -E 's/^((Raw(V2)? result|Password|Secret|Token): ).*/\1***/' "$tmp_hog"
+      rm -f "$tmp_hog"
       echo "❌ [ERROR] 시크릿(비밀키/토큰) 유출이 감지되어 커밋이 중단되었습니다."
       return 1
     fi
+    rm -f "$tmp_hog"
     log_info "[SUCCESS] Trufflehog secret scan passed."
   else
     log_info "[WARNING] Neither trivy nor trufflehog is installed. Skipping security scanning."
@@ -434,7 +438,9 @@ validate_finops_costs() {
           return 1
         fi
       else
-        log_info "[WARNING] Infracost analysis failed (check API key or network connection). Skipping cost validation."
+        echo "[WARNING] Infracost analysis failed (check API key or network connection). Skipping cost validation." >&2
+        rm -f "$cost_output_tmp"
+        return 0
       fi
       rm -f "$cost_output_tmp"
       log_info "[SUCCESS] FinOps cost validation passed."

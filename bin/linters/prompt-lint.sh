@@ -18,18 +18,9 @@
 #      덩그러니 출력된다(실측된 증상).
 set -euo pipefail
 
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 prompt_lint_canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 PROMPT_LINT_SCRIPT_PATH=$(prompt_lint_canonical_path "${BASH_SOURCE[0]}")
@@ -176,7 +167,7 @@ check_index_freshness() {
     # 맥락 줄도 반드시 echo + "[WARNING]" 접두사여야 한다(이 파일 상단 [출력 규약] 참조).
     # log_info 로 두면 QUIET=1 이 기본인 훅·run-suite·CI 경로에서 "어긋났다"만 뜨고 정작
     # 고치는 방법은 한 번도 출력되지 않는다.
-    echo "[WARNING]     'bash bin/utils/generate-context-index.sh > contexts/INDEX.md' 로 재생성하십시오."
+    echo "[WARNING]     'just docs-index' 로 재생성하십시오."
   fi
   rm -f "$tmp"
   log_info "[INFO] 색인 최신성 검사 완료."

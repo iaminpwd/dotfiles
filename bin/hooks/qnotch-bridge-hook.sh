@@ -10,20 +10,9 @@
 # 끝내고, 표준 출력은 비워 둔다(Stop 등에서 출력이 결정으로 해석되지 않게).
 set -uo pipefail
 
-# GNU readlink -f는 macOS 기본 BSD readlink에 없으므로 plain readlink + cd -P만으로
-# 자기 symlink 체인을 해석한다.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 # 테스트는 DOTFILES_FORCE_WSL=0/1 로 판정을 고정한다(merge-agent-hooks.sh 와 같은 규칙).

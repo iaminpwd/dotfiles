@@ -7,40 +7,11 @@
 #
 # 항목별 전체 결과를 보여주기 위해 개별 실패 시에도 남은 검증을 계속 진행
 
-# GUI/Stop 훅의 PATH에는 macOS 기본 Bash 3.2만 있을 수 있다. 자식 테스트도
-# `bash script.sh`로 실행되므로 최신 Bash로 재실행할 때 PATH까지 이어 준다.
-if [ "${BASH_VERSINFO[0]}" -lt 4 ] ||
-  { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 4 ]; }; then
-  for candidate in /opt/homebrew/bin/bash /usr/local/bin/bash "${HOME:-}/.local/share/mise/shims/bash"; do
-    # shellcheck disable=SC2016
-    if [ -x "$candidate" ] &&
-      "$candidate" -c '[[ "${BASH_VERSINFO[0]}" -gt 4 || ( "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 4 ) ]]' >/dev/null 2>&1; then
-      PATH="$(dirname "$candidate"):$PATH"
-      export PATH
-      exec "$candidate" "$0" "$@"
-    fi
-  done
-  echo '[ERROR] run-suite.sh requires Bash 4.4+; install a modern Bash through Homebrew or mise.' >&2
-  exit 2
-fi
-
 set -euo pipefail
 
-# GNU readlink -f는 macOS 기본 BSD readlink에 없다. 이 러너는 Git hook/Stop/CI에서
-# 호출되므로 Homebrew coreutils의 gnubin PATH를 전제로 하지 않고 plain readlink + cd -P로
-# 자기 symlink 체인을 해석한다.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 # lib/ 경로를 리터럴로 분리하여 shellcheck SC1091 오류 회피 (심볼릭 링크 호출 호환성 보장)
@@ -184,7 +155,7 @@ declare -a RCS
 # Use a work-conserving parent-supervised queue. A worker must NEVER own the
 # slot-release signal: SIGKILL/OOM would lose its token and deadlock every
 # queued job. The parent polls running PIDs and reaps each one, including killed
-# children. Stock macOS Bash 3.2 has no wait -n.
+# children.
 if [ "$NPROC" -gt "$TOTAL" ]; then
   NPROC=$TOTAL
 fi

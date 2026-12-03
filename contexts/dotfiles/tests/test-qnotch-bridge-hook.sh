@@ -10,6 +10,9 @@
 # 사용: bash ~/dotfiles/contexts/dotfiles/tests/test-qnotch-bridge-hook.sh
 
 set -euo pipefail
+# 데스크톱 앱 세션 안에서 실행해도 세션 링크(Link) 이벤트가 섞이지 않도록 격리한다.
+# 링크 동작을 검증하는 케이스는 아래에서 이 변수들을 명시적으로 넘긴다.
+unset CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_HOST_SESSION_ID
 
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$TESTS_DIR/../../.." && pwd)"

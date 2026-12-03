@@ -2,7 +2,7 @@
 [core]
     editor = vim
     autocrlf = input
-    # MacOS/Linux: input, Windows: true
+    # Linux(WSL 포함): input — 커밋 시 CRLF를 LF로 정규화
     excludesfile = ~/.gitignore_global
 	hooksPath = ~/.githooks
 

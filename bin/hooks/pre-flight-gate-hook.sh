@@ -1,38 +1,11 @@
 #!/usr/bin/env bash
 # Stop 시 마지막 성공 검증 이후 내용이 달라졌을 때만 검사한다.
 # 실패 및 검사 중 변경은 캐시하지 않으며 stop_hook_active로 재응답 루프를 방지한다.
-# The validator's downstream mapfile -d and associative arrays require Bash
-# 4.4+. macOS /bin/bash is 3.2; upgrade the interpreter before reading stdin,
-# so an exec retains the original Stop JSON payload.
-if [ "${BASH_VERSINFO[0]}" -lt 4 ] ||
-  { [ "${BASH_VERSINFO[0]}" -eq 4 ] && [ "${BASH_VERSINFO[1]}" -lt 4 ]; }; then
-  for candidate in /opt/homebrew/bin/bash /usr/local/bin/bash "${HOME:-}/.local/share/mise/shims/bash"; do
-    # shellcheck disable=SC2016
-    if [ -x "$candidate" ] &&
-      "$candidate" -c '[[ "${BASH_VERSINFO[0]}" -gt 4 || ( "${BASH_VERSINFO[0]}" -eq 4 && "${BASH_VERSINFO[1]}" -ge 4 ) ]]' >/dev/null 2>&1; then
-      exec "$candidate" "$0" "$@"
-    fi
-  done
-  echo '[ERROR] AI Stop verification requires Bash 4.4+ (install with Homebrew or mise).' >&2
-  exit 2
-fi
 set -uo pipefail
 
-# GNU readlink -f는 macOS 기본 BSD readlink에 없다. Stop 훅은 Git GUI/에이전트
-# 프로세스에서 실행되므로 Homebrew coreutils의 gnubin PATH를 전제로 하지 않고 plain
-# readlink + cd -P만으로 자기 symlink 체인을 해석한다.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 PFG_SCRIPT_PATH=$(canonical_path "${BASH_SOURCE[0]}" 2>/dev/null) || exit 0
@@ -132,15 +105,6 @@ fingerprint() {
   } | git hash-object --stdin
 }
 
-DOCUMENTS_CHANGED=0
-while IFS= read -r -d '' changed; do
-  case "$changed" in *.md) DOCUMENTS_CHANGED=1 ;; esac
-done < <(
-  git -C "$git_root" diff --cached --name-only --no-renames -z
-  git -C "$git_root" diff --name-only --no-renames -z
-  git -C "$git_root" ls-files --others --exclude-standard -z
-)
-
 before=$(fingerprint) || before=""
 [ -n "$before" ] && [ -f "$cache_file" ] && [ "$(cat "$cache_file")" = "$before" ] && exit 0
 
@@ -192,7 +156,6 @@ scope_fingerprint() {
       fi
     done
     if [ "$scope" = prompt ]; then
-      printf 'examples=%s\n' "$DOCUMENTS_CHANGED"
       git -C "$git_root" ls-files -z || return 1
     fi
     git hash-object --no-filters -- "${files[@]}" || return 1
@@ -217,7 +180,8 @@ if [ "$git_root" -ef "$DOTFILES_ROOT" ]; then
     tests) script="$git_root/bin/linters/test-coverage-check.sh" ;;
     regression) script="$git_root/bin/hooks/stop-regression-check.sh" ;;
     esac
-    [ -x "$script" ] || continue
+    # run-suite가 bash로 실행하므로 실행 비트가 없어도 검사를 빠뜨리지 않는다.
+    [ -f "$script" ] || continue
     scope_hash=$(scope_fingerprint "$scope") || scope_hash=""
     scope_cache="$cache_file.$scope"
     if [ -n "$scope_hash" ] && [ -f "$scope_cache" ] && [ "$(cat "$scope_cache")" = "$scope_hash" ]; then
@@ -231,18 +195,13 @@ fi
 
 # --pfc-args="--changed"는 SCRIPTS 중 경로에 pre-flight-check.sh가 포함된 항목에만
 # run-suite.sh가 알아서 패스스루한다(run-suite.sh:run_script 참조).
-#
-# `env -C`(작업 디렉토리 변경)는 GNU coreutils 8.28+ 확장이라 BSD/macOS env 에는 없다.
-# 이 훅은 macOS 에서도 도는데(pre-flight-check.sh 의 BSD sed 대응 주석과 같은 이유),
-# 거기서 env 가 "illegal option -- C" 로 죽으면 그 0 아닌 종료 코드가 그대로 "검증 실패"로
-# 해석돼 매 턴 decision:block 이 걸린다. 서브셸 cd 는 이식성 문제가 없고 부모 셸의 CWD 도
-# 오염시키지 않는다.
+# 서브셸 cd로 작업 디렉터리를 바꿔 부모 셸의 CWD를 오염시키지 않는다.
 OUT=""
 RC=0
 SCOPE_CACHEABLE=()
 for i in "${!SCRIPTS[@]}"; do
   current_rc=0
-  current_out=$(cd "$git_root" && PFC_PROFILE=stop PROMPT_LINT_REVIEW=0 PROMPT_LINT_EXAMPLES="$DOCUMENTS_CHANGED" "$rs" "${SCRIPTS[i]}" --pfc-args="--changed" 2>&1) || current_rc=$?
+  current_out=$(cd "$git_root" && PFC_PROFILE=stop "$rs" "${SCRIPTS[i]}" --pfc-args="--changed" 2>&1) || current_rc=$?
   OUT+="${current_out}"$'\n'
   [ "$current_rc" -eq 0 ] || RC=1
   if [ "$i" -gt 0 ]; then
