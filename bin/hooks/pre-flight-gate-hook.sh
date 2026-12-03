@@ -217,7 +217,8 @@ if [ "$git_root" -ef "$DOTFILES_ROOT" ]; then
     tests) script="$git_root/bin/linters/test-coverage-check.sh" ;;
     regression) script="$git_root/bin/hooks/stop-regression-check.sh" ;;
     esac
-    [ -x "$script" ] || continue
+    # run-suite가 bash로 실행하므로 실행 비트가 없어도 검사를 빠뜨리지 않는다.
+    [ -f "$script" ] || continue
     scope_hash=$(scope_fingerprint "$scope") || scope_hash=""
     scope_cache="$cache_file.$scope"
     if [ -n "$scope_hash" ] && [ -f "$scope_cache" ] && [ "$(cat "$scope_cache")" = "$scope_hash" ]; then

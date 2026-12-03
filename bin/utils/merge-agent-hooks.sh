@@ -97,8 +97,13 @@ QUOTED_ADAPTER=$("$JQ" -nr --arg path "$ADAPTER_SCRIPT" '$path | @sh')
 ANTIGRAVITY_GATE="$QUOTED_ADAPTER antigravity"
 CODEX_GATE="$QUOTED_ADAPTER codex"
 
+# Stop 게이트는 검사 여러 개(pfc·prompt·tests·regression)를 순차 실행하고 TF 변경 시
+# terraform init·checkov로 네트워크도 탄다. 시간 초과는 검증 없는 통과로 이어지므로
+# 무거운 회귀 매핑까지 끝날 수 있게 여유를 둔다.
+STOP_GATE_TIMEOUT=300
+
 # shellcheck disable=SC2016
-"$JQ" --arg cmd "$HOOK_SCRIPT" --arg gate "$ANTIGRAVITY_GATE" '
+"$JQ" --arg cmd "$HOOK_SCRIPT" --arg gate "$ANTIGRAVITY_GATE" --argjson gate_timeout "$STOP_GATE_TIMEOUT" '
   ."agent-edits-log".PostToolUse = (
     ((."agent-edits-log".PostToolUse // []) | map(
       .hooks = ((.hooks // []) | map(select(.command != $cmd)))
@@ -110,7 +115,7 @@ CODEX_GATE="$QUOTED_ADAPTER codex"
   )
   | ."pre-flight-stop-gate".Stop = (
       ((."pre-flight-stop-gate".Stop // []) | map(select(.command != $gate)))
-      + [{type:"command", command:$gate, timeout:60}]
+      + [{type:"command", command:$gate, timeout:$gate_timeout}]
     )
 ' "$GEMINI_HOOKS" >"$GEMINI_TMP"
 
@@ -118,7 +123,7 @@ CODEX_GATE="$QUOTED_ADAPTER codex"
 # QNotch 브리지는 먼저 모든 이벤트에서 관리 명령만 지운 뒤 WSL 일 때 다시 붙인다.
 # 같은 그룹의 사용자 명령은 남기고, 브리지만 있던 그룹과 그 때문에 빈 이벤트는 지운다.
 # shellcheck disable=SC2016
-"$JQ" --arg cmd "$HOOK_SCRIPT" --arg gate "$GATE_HOOK_SCRIPT" \
+"$JQ" --arg cmd "$HOOK_SCRIPT" --arg gate "$GATE_HOOK_SCRIPT" --argjson gate_timeout "$STOP_GATE_TIMEOUT" \
   --arg bridge "$QNOTCH_BRIDGE_SCRIPT" --arg wsl "$MAH_IS_WSL" \
   --argjson bridge_events "$QNOTCH_BRIDGE_EVENTS" '
   def strip_bridge:
@@ -139,7 +144,7 @@ CODEX_GATE="$QUOTED_ADAPTER codex"
         .hooks = ((.hooks // []) | map(select(.command != $gate)))
         | select(.hooks | length > 0)
       ))
-      + [{hooks: [{type: "command", command: $gate, timeout: 60}]}]
+      + [{hooks: [{type: "command", command: $gate, timeout: $gate_timeout}]}]
     )
   | .hooks |= with_entries(
       if (.value | type) == "array" and (.value | any((type == "object") and ((.hooks // []) | any(.command == $bridge)))) then
@@ -160,12 +165,12 @@ CODEX_GATE="$QUOTED_ADAPTER codex"
 # Non-managed hooks require an explicit /hooks trust review inside Codex.
 # Preserve other Stop commands, hook groups, and config metadata.
 # shellcheck disable=SC2016
-"$JQ" --arg gate "$CODEX_GATE" '
+"$JQ" --arg gate "$CODEX_GATE" --argjson gate_timeout "$STOP_GATE_TIMEOUT" '
   .hooks.Stop = (
     ((.hooks.Stop // []) | map(
       .hooks = ((.hooks // []) | map(select(.command != $gate)))
       | select(.hooks | length > 0)
-    )) + [{hooks:[{type:"command", command:$gate, timeout:60}]}]
+    )) + [{hooks:[{type:"command", command:$gate, timeout:$gate_timeout}]}]
   )
 ' "$CODEX_HOOKS" >"$CODEX_TMP"
 

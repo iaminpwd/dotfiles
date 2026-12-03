@@ -5,6 +5,10 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 export ANSIBLE_HOME := env_var('HOME') + "/.cache/ansible"
 export ANSIBLE_CONFIG := "ansible/ansible.cfg"
 
+# 인자 없는 `just`가 sudo 설치(setup)를 실행하지 않도록 첫 레시피는 목록 출력으로 둔다.
+default:
+    @just --list
+
 # -----------------------------------------------------------------------------
 # Setup & Provisioning
 # -----------------------------------------------------------------------------

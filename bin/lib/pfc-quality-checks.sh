@@ -287,6 +287,9 @@ validate_security() {
     local db_ttl=86400
     local timestamp_file="$REPO_ROOT/.agent-state/trivy-db-update.timestamp"
     local skip_flags=()
+    # vuln DB는 vuln 스캔에서만 받는다. 시크릿 스캔만 돈 실행이 타임스탬프를 갱신하면
+    # 이후 24시간 동안 --skip-db-update로 vuln 스캔이 DB 없이 실패하므로 따로 추적한다.
+    local vuln_db_refreshed=0
 
     local now
     now=$(date +%s)
@@ -360,18 +363,20 @@ validate_security() {
           cat "$tmp_vuln"
         fi
         rm -f "$tmp_vuln"
+        [ "${#skip_flags[@]}" -eq 0 ] && vuln_db_refreshed=1
         log_info "[SUCCESS] Trivy vuln/misconfig scan passed."
       else
         cat "$tmp_vuln"
         rm -f "$tmp_vuln"
-        log_info "[WARNING] Trivy vuln/misconfig scan failed to run (see output above). Continuing without blocking the commit."
+        # QUIET 기본값에서도 실행 실패가 숨지 않도록 log_info가 아닌 직접 출력을 쓴다.
+        echo "[WARNING] Trivy vuln/misconfig scan failed to run (see output above). Continuing without blocking the commit." >&2
       fi
     else
       log_info "[INFO] '$GLOBAL_TARGET_MODE' 모드 — 경고 전용 vuln/misconfig 스캔은 --all/--changed 에서만 수행합니다."
     fi
 
-    # 업데이트 진행 시 캐시 최신화 (쓰기 실패 시 무시, stderr 억제를 위해 리다이렉션 순서 주의)
-    if [ "${#skip_flags[@]}" -eq 0 ]; then
+    # vuln 스캔이 DB를 실제로 받아 성공했을 때만 캐시 최신화 (쓰기 실패 시 무시, stderr 억제를 위해 리다이렉션 순서 주의)
+    if [ "$vuln_db_refreshed" -eq 1 ]; then
       mkdir -p "$(dirname "$timestamp_file")" 2>/dev/null || true
       echo "$now" 2>/dev/null >"$timestamp_file" || true
     fi
@@ -434,7 +439,9 @@ validate_finops_costs() {
           return 1
         fi
       else
-        log_info "[WARNING] Infracost analysis failed (check API key or network connection). Skipping cost validation."
+        echo "[WARNING] Infracost analysis failed (check API key or network connection). Skipping cost validation." >&2
+        rm -f "$cost_output_tmp"
+        return 0
       fi
       rm -f "$cost_output_tmp"
       log_info "[SUCCESS] FinOps cost validation passed."
