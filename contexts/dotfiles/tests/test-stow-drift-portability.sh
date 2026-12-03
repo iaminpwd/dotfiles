@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# BSD readlink portability, drift preflight, safe apply failure ordering,
+# Drift preflight, safe apply failure ordering,
 # per-package backup preservation, retry and idempotency in disposable HOME.
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
@@ -19,16 +19,6 @@ mkdir -p "$ANSIBLE_HOME" "$ANSIBLE_LOCAL_TEMP" "$ANSIBLE_REMOTE_TEMP" \
 # installation; include both the helper and GNU Stow's ignore matcher.
 cp "$ROOT/bin/utils/stow-safe-install.py" "$ROOT/bin/utils/stow-filter-inventory.pl" "$TMP/repo/bin/utils/"
 printf 'managed\n' >"$TMP/repo/stow/demo/.config/demo/config"
-
-cat >"$TMP/fakebin/readlink" <<'STUB'
-#!/bin/sh
-if [ "${1:-}" = -f ]; then
-  echo 'readlink: illegal option -- f' >&2
-  exit 1
-fi
-exec /usr/bin/readlink "$@"
-STUB
-chmod +x "$TMP/fakebin/readlink"
 
 python3 - "$ROOT" "$TMP" <<'PY'
 import json
@@ -72,7 +62,7 @@ status=0
 ansible-playbook -i localhost, "$TMP/play.yml" >"$TMP/drift.out" 2>&1 || status=$?
 if [ "$status" -ne 0 ]; then
   cat "$TMP/drift.out"
-  echo 'FAIL: missing link drift not detected with BSD readlink'
+  echo 'FAIL: missing link drift not detected'
   exit 1
 fi
 
@@ -238,7 +228,7 @@ if [ "$status" -ne 0 ] ||
   ! grep -qx 'original one' "${ALPHA_BACKUPS[0]}" ||
   ! grep -qx 'original beta' "${BETA_BACKUPS[0]}" ||
   [ "$(wc -l <"$MULTI/installer-calls")" -ne 3 ] ||
-  ! grep -Eq 'changed=2([^0-9]|$)' "$MULTI/retry.out"; then
+  ! grep -Eq 'changed=3([^0-9]|$)' "$MULTI/retry.out"; then
   cat "$MULTI/retry.out"
   echo 'FAIL: partial failure did not converge safely on retry'
   exit 1

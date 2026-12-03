@@ -15,7 +15,7 @@
 <text x="161" y="136" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="25" font-weight="400" fill="#576F89" text-anchor="start">HOME에는 파일 단위 링크, 원본은 Dotfiles 저장소에 보관 | 소스 기반 검증</text>
 <rect x="2115" y="37" width="396" height="81" rx="14" fill="#F3F8FE" stroke="#AECDEC" stroke-width="2"/>
 <text x="2314" y="70" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="23" font-weight="700" fill="#286599" text-anchor="middle">SOURCE-VERIFIED</text>
-<text x="2314" y="102" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="20" font-weight="400" fill="#57738D" text-anchor="middle">HEAD 5ea3a79</text>
+<text x="2314" y="102" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="20" font-weight="400" fill="#57738D" text-anchor="middle">소스 코드 대조</text>
 <rect x="39" y="189" width="2482" height="852" rx="21" fill="#F7FAFE" stroke="#D2E3F1" stroke-width="2"/>
 <text x="91" y="263" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="38" font-weight="700" fill="#173C62" text-anchor="start">1  실제 HOME 링크 → 저장소 원본</text>
 <text x="92" y="303" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="23" font-weight="400" fill="#58738D" text-anchor="start">GNU Stow의 ignore 규칙으로 선택된 리프 파일을 링크합니다. 원본 파일 수정은 링크를 통해 즉시 반영됩니다.</text>

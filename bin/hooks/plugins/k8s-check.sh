@@ -8,21 +8,9 @@
 
 set -euo pipefail
 
-# GNU readlink -f는 macOS 기본 BSD readlink에 없다. delegated plugin은 Git hook과
-# 로컬 검증에서 실행되므로 Homebrew coreutils의 gnubin PATH를 전제로 하지 않고 plain
-# readlink + cd -P로 자기 symlink 체인을 해석한다.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 # 이 플러그인은 bin/hooks/plugins/에 설치된 정본을 실행하며, 공용 라이브러리는

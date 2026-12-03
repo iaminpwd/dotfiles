@@ -6,7 +6,7 @@ description: |
 ---
 # drawio-gen Skill
 
-아키텍처 다이어그램(.drawio) 생성·수정에 사용한다. 일반 클라우드 설계 판단은 해당 클라우드 스킬/공식 문서를 따르고, 이 스킬에는 draw.io 산출물 계약만 둔다.
+아키텍처 다이어그램(.drawio) 생성·수정에 사용한다. 일반 클라우드 설계 판단은 공식 문서를 따르고, 이 스킬에는 draw.io 산출물 계약만 둔다.
 
 ## 작업 유형별 참조 문서 라우팅
 
@@ -39,6 +39,6 @@ description: |
 
 ## 검증 계약
 
-- 생성 직후 `python3 contexts/drawio-gen/scripts/layout_toolkit.py <file.drawio>`를 실행해 XML/ID/참조/겹침/정렬/라벨·범례 경고를 확인한다.
+- 생성 직후 이 스킬 디렉터리 기준 `python3 scripts/layout_toolkit.py <file.drawio>`를 실행해 XML/ID/참조/겹침/정렬/라벨·범례 경고를 확인한다.
 - matplotlib이 있으면 생성된 preview PNG를 열어 박스 정렬과 엣지 라우팅을 육안 확인한다. 서드파티 아이콘을 사용했고 네트워크가 가능하면 URL 검사도 수행한다.
-- `layout_toolkit.py`, drawio reference, 테스트 계약을 수정했으면 `bash contexts/drawio-gen/tests/run.sh`를 실행한다.
+- (dotfiles 저장소에서) `layout_toolkit.py`, drawio reference, 테스트 계약을 수정했으면 `bash contexts/drawio-gen/tests/run.sh`를 실행한다.

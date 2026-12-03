@@ -1,11 +1,4 @@
 ---
-- name: Docker 공식 저장소 지원 배포판 검증 (Ubuntu/Debian 외 Debian 계열 방지)
-  ansible.builtin.assert:
-    that:
-      - ansible_distribution in ['Ubuntu', 'Debian']
-    fail_msg: "Docker 공식 apt 저장소는 Ubuntu/Debian만 지원합니다. 감지된 배포판: {{ ansible_distribution }}"
-  when: ansible_os_family == "Debian"
-
 - name: Docker 필수 패키지 설치
   ansible.builtin.apt:
     name:
@@ -13,7 +6,6 @@
       - curl
     state: present
   become: true
-  when: ansible_os_family == "Debian"
 
 - name: Docker GPG 키 다운로드 디렉토리 확보
   ansible.builtin.file:
@@ -21,7 +13,6 @@
     state: directory
     mode: '0755'
   become: true
-  when: ansible_os_family == "Debian"
 
 - name: Docker 공식 GPG 키 추가
   ansible.builtin.get_url:
@@ -29,7 +20,6 @@
     dest: /etc/apt/keyrings/docker.asc
     mode: '0644'
   become: true
-  when: ansible_os_family == "Debian"
 
 # 예전엔 `기대 지문이 stdout 에 포함되는가`(부분 문자열)로만 봤다. 그러면 키링에 기대
 # 키가 들어 있기만 하면 통과하므로, 기대 키 "와 함께" 다른 키가 섞여 들어와도 그대로
@@ -48,18 +38,16 @@
     executable: /bin/bash
   register: docker_gpg_check
   become: true
-  when: ansible_os_family == "Debian"
   changed_when: false
   failed_when: docker_gpg_check.stdout_lines != ['9DC858229FC7DD38854AE2D88D81803C0EBFCD88']
 
-- name: Debian 패키지 아키텍처 확인
+- name: Docker용 dpkg 패키지 아키텍처 확인
   ansible.builtin.command: dpkg --print-architecture
   register: docker_deb_architecture
   changed_when: false
   # command 모듈은 일반적으로 check mode에서 실행을 건너뛰므로, read-only 조회는
   # dry-run에서도 실행해 아래 apt_repository가 동일한 arch 값을 사용하게 한다.
   check_mode: false
-  when: ansible_os_family == "Debian"
 
 - name: Docker apt 레포지토리 추가
   ansible.builtin.apt_repository:
@@ -68,7 +56,6 @@
       https://download.docker.com/linux/{{ ansible_distribution | lower }} {{ ansible_distribution_release }} stable
     state: present
   become: true
-  when: ansible_os_family == "Debian"
 
 - name: Docker 엔진 패키지 설치
   ansible.builtin.apt:
@@ -81,16 +68,14 @@
     state: present
     # update_cache는 packages role에서 cache_valid_time과 함께 처리하므로 생략
   become: true
-  when: ansible_os_family == "Debian"
 
 - name: Docker 그룹 선제 확보 (멱등성 보장)
   ansible.builtin.group:
     name: docker
     state: present
   become: true
-  when: ansible_os_family in ["Debian", "RedHat"]
 
-- name: 사용자를 docker 그룹에 추가 (Debian)
+- name: 사용자를 docker 그룹에 추가
   ansible.builtin.user:
     # ansible_env.USER는 셸 환경변수 USER가 export 안 된 환경(컨테이너 docker exec,
     # PAM 로그인 세션 없는 su 등)에서 키 자체가 없어 fatal error를 낸다(실제 재현됨:
@@ -100,47 +85,6 @@
     groups: docker
     append: true
   become: true
-  when: ansible_os_family == "Debian"
-
-- name: Docker 공식 저장소 지원 배포판 검증 (RHEL 계열)
-  ansible.builtin.assert:
-    that:
-      - ansible_distribution in ['Fedora', 'CentOS', 'RedHat', 'Rocky', 'AlmaLinux', 'OracleLinux']
-    fail_msg: "Docker 공식 yum 저장소는 Fedora/CentOS/RHEL/Rocky/AlmaLinux/OracleLinux만 지원합니다. 감지된 배포판: {{ ansible_distribution }}"
-  when: ansible_os_family == "RedHat"
-
-- name: Docker 저장소 추가 (RHEL)
-  ansible.builtin.yum_repository:
-    name: docker-ce-stable
-    description: Docker CE Stable
-    baseurl: "https://download.docker.com/linux/{{ 'fedora' if ansible_distribution == 'Fedora' else 'centos' }}/$releasever/$basearch/stable"
-    enabled: true
-    gpgcheck: true
-    gpgkey: "https://download.docker.com/linux/{{ 'fedora' if ansible_distribution == 'Fedora' else 'centos' }}/gpg"
-  become: true
-  when: ansible_os_family == "RedHat"
-
-- name: Docker 엔진 패키지 설치 (RHEL)
-  ansible.builtin.dnf:
-    name:
-      - docker-ce
-      - docker-ce-cli
-      - containerd.io
-      - docker-buildx-plugin
-      - docker-compose-plugin
-    state: present
-    allowerasing: true
-  become: true
-  when: ansible_os_family == "RedHat"
-
-- name: 사용자를 docker 그룹에 추가 (RHEL)
-  ansible.builtin.user:
-    # ansible_env.USER 대신 ansible_user_id를 쓰는 이유는 위 Debian 태스크 주석 참고.
-    name: "{{ ansible_user_id }}"
-    groups: docker
-    append: true
-  become: true
-  when: ansible_os_family == "RedHat"
 
 - name: Docker 데몬 활성화 및 시작
   ansible.builtin.systemd:
@@ -148,15 +92,3 @@
     enabled: true
     state: started
   become: true
-  when: ansible_os_family in ["Debian", "RedHat"]
-
-# macOS는 리눅스 네이티브 데몬을 못 써서 Docker Desktop(또는 Colima/OrbStack) 같은
-# VM 기반 런타임이 별도로 필요함 - 위 apt/dnf 태스크들과 달리 자동 설치 대상이 아니므로
-# 안내만 출력한다 (README의 "macOS는 Docker Desktop 설치 안내"와 실제 동작을 일치시킴).
-- name: Docker Desktop 수동 설치 안내 (macOS)
-  ansible.builtin.debug:
-    msg: >-
-      macOS는 Docker Engine을 네이티브로 설치할 수 없습니다.
-      https://www.docker.com/products/docker-desktop 에서 Docker Desktop을
-      직접 설치하거나, Colima/OrbStack 같은 경량 대안을 사용하십시오.
-  when: ansible_os_family == "Darwin"

@@ -5,20 +5,9 @@
 set -euo pipefail
 
 # lib/ 경로를 리터럴로 분리하여 shellcheck SC1091 오류 회피.
-# GNU readlink -f는 macOS 기본 BSD readlink에 없으므로 plain readlink + cd -P로
-# 자기 symlink 체인을 해석한다(run-suite.sh/플러그인들과 동일한 이식성 계약).
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 CHG_SCRIPT_PATH=$(canonical_path "${BASH_SOURCE[0]}")
