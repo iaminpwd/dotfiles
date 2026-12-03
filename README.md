@@ -17,10 +17,8 @@
 ## 설치 가이드
 
 > [!WARNING]
-> **지원 OS**: Debian 계열(`apt-get`) · RHEL 계열(`dnf`) · macOS(`brew`)
-> `bootstrap.sh`가 실행 시점에 패키지 매니저를 판별해 분기하며, 지원 목록에 없는 환경에서는 즉시 중단됩니다.
+> **지원 OS**: Ubuntu 전용(WSL2 포함). `bootstrap.sh`와 Ansible 플레이북은 `/etc/os-release`가 Ubuntu가 아니면 즉시 중단됩니다.
 >
-> **macOS**: 선행 조건은 Homebrew 하나뿐이며 별도 준비물은 없습니다. `bootstrap.sh`는 macOS 기본 bash(3.2)에서 그대로 실행되도록 유지되고(회귀 테스트로 강제), 실행 중에 필수 런타임과 `mise`·`just`·`ansible`을 구성합니다.
 > WSL2 사용 시, 반드시 Linux 네이티브 홈 디렉토리(`~/`) 하위에 클론하십시오. `/mnt/c/` 경로에서 실행하면 권한 오류가 발생하며 스크립트가 즉시 종료됩니다.
 
 ### Step 1. 저장소 클론
@@ -44,8 +42,8 @@ just setup-dryrun
 
 | 역할 (Ansible Role) | 작업 내용 |
 |---|---|
-| **`packages`** | OS 패키지 매니저(`apt`/`dnf`/`brew`)로 git, zsh, stow 등 필수 툴체인 및 개발 유틸리티 일괄 설치 |
-| **`docker`** | Docker Engine을 공식 저장소에 등록해 설치하고 사용자 그룹 권한 구성 (macOS는 Docker Desktop 설치 안내) |
+| **`packages`** | `apt`로 git, zsh, stow 등 필수 툴체인 및 개발 유틸리티 일괄 설치 |
+| **`docker`** | Docker Engine을 공식 저장소에 등록해 설치하고 사용자 그룹 권한 구성 |
 | **`zsh`** | Oh My Zsh 및 `zsh-autosuggestions`, `zsh-syntax-highlighting` 플러그인 구성 |
 | **`tflint`** | IaC 전역 `tflint` 설정(`stow/tflint/.tflint.hcl`)의 플러그인 초기화(`tflint --init`)만 담당 — `~/.tflint.hcl` 배포 자체는 아래 `stow` 역할이 수행 |
 | **`stow`** | 기존 설정 파일 안전 백업 후 `zsh`, `vim`, `git`, `tflint`, `mise` 설정을 홈 디렉토리(`~/`)에 파일 단위로 안전하게 링크. 최초 `bootstrap.sh`는 저장소의 mise 설정을 환경변수로 읽어 도구를 설치한 뒤 동일한 안전 설치기를 사용합니다. |
@@ -69,7 +67,7 @@ ls -la ~/.zshrc ~/.gitconfig ~/.vimrc ~/.tflint.hcl ~/.config/mise/config.toml
 # AI 글로벌 룰 및 스킬 레지스트리 등록 확인
 cat ~/.gemini/config/AGENTS.md | head -5
 ls ~/.gemini/config/skills/
-readlink ~/.codex/AGENTS.md  # Linux·macOS 공통: 심볼릭 링크의 대상 확인
+readlink ~/.codex/AGENTS.md  # 심볼릭 링크의 대상 확인
 ls ~/.agents/skills/
 
 # 통합 사전 검증 및 테스트 통과 확인 (Justfile 활용)
@@ -79,7 +77,7 @@ just verify    # 전체 기본 검사 + 프롬프트·테스트 등록 검사 + 
 just check-domain  # Terraform/SAM/Helm/K8s 등 도메인 정책 검사까지 명시적으로 실행
 ```
 
-`just verify`는 기본 정책 프로필만 실행하므로 CI와 동일한 도메인 정책까지 검사하려면 `RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify`를 실행합니다. 검증 러너는 성공한 항목을 `-> [✓] <경로>`로 요약하고, 실패한 항목은 상세 로그를 출력합니다. `[WARNING]`·`SKIP`은 실행 환경이나 검사 범위를 확인해야 하며 전체 검증이 완료됐다는 의미가 아닙니다.
+`just verify`는 기본 정책 프로필만 실행하므로 CI와 동일한 도메인 정책까지 검사하려면 `just verify-ci`를 실행합니다. 검증 러너는 성공한 항목을 `-> [✓] <경로>`로 요약하고, 실패한 항목은 상세 로그를 출력합니다. `[WARNING]`·`SKIP`은 실행 환경이나 검사 범위를 확인해야 하며 전체 검증이 완료됐다는 의미가 아닙니다.
 
 ---
 
@@ -163,10 +161,10 @@ dotfiles/
 | 커밋 | 시크릿 검사, `PFC_PROFILE=quick` 등 빠른 검사 |
 | AI Stop (Claude/Antigravity/Codex) | 변경 감지 후 공통 `PFC_PROFILE=stop` 및 선택적 회귀 검사 (Codex는 /hooks 신뢰 필요) |
 | 푸시 | 기본 회귀 검사 생략; 필요한 경우 `DOTFILES_PRE_PUSH=1 git push` |
-| CI | `RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify`와 조건별 bootstrap smoke |
+| CI | `just verify-ci`(full 프로필 + 도메인 정책)와 조건별 bootstrap smoke |
 | 수동 전체 도메인 | `just check-domain`으로 Terraform/SAM/K8s 등 추가 정책 검사 |
 
-주간·수동 CI 또는 설치 경로 영향 변경 시 bootstrap smoke를 실행합니다. 상세 검증 조건·WARNING/SKIP 의미는 [dotfiles 로컬 지침](contexts/dotfiles/SKILL.md)과 [bin 도구 안내](bin/README.md)에 있습니다.
+주간·수동 CI 또는 설치 경로 영향 변경 시 bootstrap smoke를 실행합니다. 상세 검증 조건·WARNING/SKIP 의미는 [bin 도구 안내](bin/README.md)에 있습니다.
 
 ---
 
@@ -183,8 +181,8 @@ dotfiles/
 2. `.gitconfig.local`의 사용자 정보와 필요한 `.zshrc.local` 내용을 개인 백업에서
    복원합니다. 시크릿 백업은 암호화된 저장소에 보관하며 Git에 추가하지 않습니다.
    `.zshrc.local` 권한은 `chmod 600 ~/.zshrc.local`로 제한합니다.
-3. GitHub·AWS·기타 서비스는 필요한 계정으로 다시 인증합니다. macOS 컨테이너
-   런타임과 IDE 등 자동 설치에 포함되지 않은 앱도 복원합니다.
+3. GitHub·AWS·기타 서비스는 필요한 계정으로 다시 인증합니다. IDE 등
+   자동 설치에 포함되지 않은 앱도 복원합니다.
 4. `exec zsh` 후 `bash .github/scripts/verify-bootstrap-env.sh`로 설치 상태를 확인합니다.
    이 검사는 실제 에이전트의 스킬 선택이나 인증 성공을 보장하지 않습니다.
 

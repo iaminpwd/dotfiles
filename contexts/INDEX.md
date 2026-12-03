@@ -1,7 +1,7 @@
 # Contexts Index
 
 > 자동 생성 문서입니다. 직접 편집하지 말고 아래 명령으로 재생성하십시오:
-> `bash bin/utils/generate-context-index.sh > contexts/INDEX.md`
+> `just docs-index`
 >
 > 각 워크스페이스 SKILL.md의 라우팅 테이블을 그대로 모은 색인이므로, 실제 조항 내용은
 > 반드시 해당 참조 문서를 직접 여십시오. 전체 이론적 배경은 [README.md](README.md) 참고.

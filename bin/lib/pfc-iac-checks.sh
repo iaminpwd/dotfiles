@@ -48,7 +48,6 @@ validate_terraform() {
     local tf_fmt_targets=()
     for tf in "${tf_files[@]}"; do
       [ -z "$tf" ] && continue
-      [[ "$tf" == */tests/fixtures/* ]] && continue
       case "$tf" in
       *.tf | *.tf.json | *.tfvars | *.tfvars.json) tf_fmt_targets+=("$tf") ;;
       esac
@@ -254,8 +253,23 @@ validate_ansible() {
       fi
       local lint_rc=0
       # Stop에서는 변경된 플레이북·롤 파일만 린트한다. 전체 탐색은 full에 남긴다.
+      # 롤 안의 비-YAML 파일(.j2, files/*.sh 등)은 ansible-lint가 개별 대상으로 다루지
+      # 못하므로 해당 롤 디렉터리로 바꿔 넘긴다.
       if [ "${PFC_PROFILE:-full}" = "stop" ]; then
-        lint_cmd+=("${ansible_files[@]}" "${staged_roles[@]}")
+        local role_targets=() role_file role_dir seen_dirs=" "
+        for role_file in "${staged_roles[@]}"; do
+          [ -z "$role_file" ] && continue
+          case "$role_file" in
+          *.yml | *.yaml) role_targets+=("$role_file") ;;
+          *)
+            role_dir=$(printf '%s\n' "$role_file" | sed -E 's#^(.*roles/[^/]+)/.*$#\1#')
+            case "$seen_dirs" in *" $role_dir "*) continue ;; esac
+            seen_dirs+="$role_dir "
+            [ -d "$role_dir" ] && role_targets+=("$role_dir")
+            ;;
+          esac
+        done
+        lint_cmd+=("${ansible_files[@]}" "${role_targets[@]}")
       fi
       "${lint_cmd[@]}" || lint_rc=$?
 

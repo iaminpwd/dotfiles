@@ -6,7 +6,9 @@
       "{{ stow_package.path | basename }}"
       "{{ role_path }}/../../../stow/"
       "{{ ansible_env.HOME }}"
-  changed_when: false
+  register: stow_backup_result
+  # 사용자 파일을 옮긴 실행은 recap·멱등성 검사에 드러나야 한다.
+  changed_when: "'[BACKUP]' in stow_backup_result.stdout"
 
 # 설치기와 같은 GNU Stow ignore 필터·소스 검증·no-follow HOME 탐색을 이용한다.
 # Stow verbose 출력에 의존하거나 별도의 쉘 파일 목록/링크 판정을 유지하지 않는다.

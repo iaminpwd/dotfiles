@@ -306,8 +306,8 @@ def install(stow_dir, package, home):
     _require_secure_dirfds()
     stow_dir = os.path.abspath(stow_dir)
     home = os.path.abspath(home)
-    # macOS can expose the same temp directory as /var/... and /private/var/...
-    # Compute link *text* from canonical roots while all filesystem writes
+    # Compute link *text* from canonical roots (symlinked HOME/stow parents)
+    # while all filesystem writes
     # still use the original no-follow HOME dirfd.
     canonical_home = os.path.realpath(home)
     canonical_stow = os.path.realpath(stow_dir)

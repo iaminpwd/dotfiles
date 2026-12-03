@@ -5,7 +5,6 @@ use strict;
 use warnings;
 use Cwd qw(abs_path getcwd);
 use File::Basename qw(dirname);
-use File::Find ();
 use File::Spec;
 
 @ARGV == 8 or die "usage: stow-filter-inventory.pl STOW_DIR PKG HOME SOURCE_PREFIX DIRS FILES OUT_DIRS OUT_FILES\n";
@@ -36,21 +35,6 @@ for my $stow_exe (@stow_candidates) {
 
   my $prefix = dirname(dirname($real_exe));
   unshift @INC, "$prefix/lib/perl5", "$prefix/share/perl5";
-  $loaded = eval { require Stow; 1 };
-  last if $loaded;
-
-  # Homebrew stores Perl modules under version-specific subdirectories.
-  # Scope discovery to the installation's lib/share roots; do not scan /usr.
-  for my $root ("$prefix/lib", "$prefix/share") {
-    next unless -d $root;
-    File::Find::find({
-      no_chdir => 1,
-      wanted => sub {
-        return unless $File::Find::name =~ m{/Stow[.]pm$};
-        unshift @INC, dirname($File::Find::name);
-      },
-    }, $root);
-  }
   $loaded = eval { require Stow; 1 };
   last if $loaded;
 }

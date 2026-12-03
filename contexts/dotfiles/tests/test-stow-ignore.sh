@@ -165,7 +165,7 @@ PY
   INSTALL_BACKUPS=("$ROLE_IGNORE/home"/.install.backup.*)
   IGNORE_BACKUPS=("$ROLE_IGNORE/home"/.ignored.backup.*)
   if [ "$status" -ne 0 ] ||
-    ! grep -Eq 'changed=1([^0-9]|$)' "$ROLE_IGNORE/initial.out" ||
+    ! grep -Eq 'changed=2([^0-9]|$)' "$ROLE_IGNORE/initial.out" ||
     [ ! -L "$ROLE_IGNORE/home/.install" ] ||
     ! grep -qx 'managed installed' "$ROLE_IGNORE/home/.install" ||
     ! grep -qx 'original ignored' "$ROLE_IGNORE/home/.ignored" ||

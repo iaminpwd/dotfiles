@@ -8,9 +8,9 @@
 - `base.AGENTS.md`: 한국어 선호, 변경 범위, 권한·시크릿 경계, 검증과 커밋 기본값.
 - `dotfiles/SKILL.md`: 이 저장소의 구조·검증 명령과 로컬 계약. 글로벌 등록에서 제외하고 루트 `AGENTS.md`·`CLAUDE.md`로 연결합니다.
 - `drawio-gen/SKILL.md`: 아키텍처 다이어그램용 글로벌 스킬. Claude·Codex·Gemini에 등록합니다.
-- 그 밖의 도메인 디렉터리에는 별도의 스킬 설명 파일 없이 테스트·스크립트만 유지합니다. 기존 훅·`just test`·CI는 경로를 기준으로 검사합니다.
+- 그 밖의 도메인 디렉터리(aws, containers, k8s, pre-flight-check, prompt-architect)에는 스킬 설명 파일 없이 `tests/`만 둡니다. 이 테스트는 `bin/`의 검사기와 도구 계약을 검증하며 `just test`·CI·Stop 회귀 선택기가 경로를 기준으로 실행합니다.
 - `references/`: SKILL 하나로 충분하지 않은 Repo-Specific 또는 정확한 Output Contract만 둡니다. 현재는 dotfiles 3개와 drawio-gen 8개만 유지합니다.
-- `scripts/`, `tests/`, `examples/`: 실행 도구, 회귀 테스트, 예제 자산. 프롬프트 문서를 줄여도 실행 검증 자산은 별도로 유지합니다.
+- `scripts/`, `tests/`: 실행 도구(현재 drawio-gen만)와 회귀 테스트. 프롬프트 문서를 줄여도 실행 검증 자산은 별도로 유지합니다. 배포 롤은 `examples/`도 지원하지만 현재 쓰는 도메인은 없습니다.
 
 런타임 에이전트에는 활성 `SKILL.md`가 있는 도메인의 SKILL과 존재하는 reference/scripts/examples만 심볼릭 링크로 배포합니다. `tests/`는 원본 저장소에서만 실행합니다.
 

@@ -343,39 +343,23 @@ else
   report "default-push" 1 "$out_default"
 fi
 
-# Force a BSD readlink implementation that rejects -f and invoke the opt-in
-# hook through two symlinks. An incorrect dirname fallback would skip all
-# domain checks and return success, so assert the AWS suite actually ran.
-BSD_BIN="$TMP/bsd-bin"
-BSD_HOOK_DIR="$TMP/bsd hook chain"
-BSD_TRACE="$TMP/bsd-readlink.trace"
-mkdir -p "$BSD_BIN" "$BSD_HOOK_DIR"
-ln -s "$HOOK" "$BSD_HOOK_DIR/first"
-ln -s first "$BSD_HOOK_DIR/second"
-cat >"$BSD_BIN/readlink" <<'STUB'
-#!/bin/sh
-printf '%s\n' "$*" >>"$BSD_READLINK_TRACE"
-if [ "${1:-}" = -f ]; then
-  echo 'readlink: illegal option -- f' >&2
-  exit 2
-fi
-exec /usr/bin/readlink "$@"
-STUB
-chmod +x "$BSD_BIN/readlink"
+# Invoke the opt-in hook through two symlinks. An incorrect dirname fallback
+# would skip all domain checks and return success, so assert the AWS suite
+# actually ran.
+CHAIN_HOOK_DIR="$TMP/hook chain"
+mkdir -p "$CHAIN_HOOK_DIR"
+ln -s "$HOOK" "$CHAIN_HOOK_DIR/first"
+ln -s first "$CHAIN_HOOK_DIR/second"
 
 status=0
 (cd "$FIXTURE_REPO" && printf '%s\n' "refs/heads/main $NEW_SHA refs/heads/main $BASE_SHA" |
-  DOTFILES_PRE_PUSH=1 BSD_READLINK_TRACE="$BSD_TRACE" PATH="$BSD_BIN:$PATH" \
-    bash "$BSD_HOOK_DIR/second") >"$TMP/bsd.out" 2>&1 || status=$?
+  DOTFILES_PRE_PUSH=1 bash "$CHAIN_HOOK_DIR/second") >"$TMP/chain.out" 2>&1 || status=$?
 if [ "$status" -eq 0 ] &&
-  grep -qF '[✓] contexts/aws/tests/run.sh' "$TMP/bsd.out" &&
-  ! grep -qF 'azure/tests/run.sh' "$TMP/bsd.out" &&
-  [ -s "$BSD_TRACE" ] &&
-  ! grep -qF 'readlink: illegal option -- f' "$TMP/bsd.out" &&
-  ! grep -q '^\-f' "$BSD_TRACE"; then
-  report "bsd-readlink-symlink-chain (opt-in push가 실제 회귀 실행)" 0
+  grep -qF '[✓] contexts/aws/tests/run.sh' "$TMP/chain.out" &&
+  ! grep -qF 'azure/tests/run.sh' "$TMP/chain.out"; then
+  report "symlink-chain (opt-in push가 실제 회귀 실행)" 0
 else
-  report "bsd-readlink-symlink-chain (opt-in push가 실제 회귀 실행)" 1 "exit=$status out=$(cat "$TMP/bsd.out")"
+  report "symlink-chain (opt-in push가 실제 회귀 실행)" 1 "exit=$status out=$(cat "$TMP/chain.out")"
 fi
 
 TOTAL=$((PASS_COUNT + FAIL_COUNT))
