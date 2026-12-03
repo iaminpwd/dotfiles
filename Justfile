@@ -5,6 +5,10 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 export ANSIBLE_HOME := env_var('HOME') + "/.cache/ansible"
 export ANSIBLE_CONFIG := "ansible/ansible.cfg"
 
+# 인자 없는 `just`가 sudo 설치(setup)를 실행하지 않도록 첫 레시피는 목록 출력으로 둔다.
+default:
+    @just --list
+
 # -----------------------------------------------------------------------------
 # Setup & Provisioning
 # -----------------------------------------------------------------------------
@@ -34,10 +38,6 @@ check-domain:
 check-changed:
     bash bin/hooks/stop-regression-check.sh
 
-# 선택적인 문서 표현·분량 리뷰
-docs-review:
-    PROMPT_LINT_REVIEW=1 bash bin/linters/prompt-lint.sh
-
 # 스크립트 멱등성 검사 (개별 테스트)
 check-idempotency file:
     @printf '=> Checking Idempotency for %s\n' {{quote(file)}}
@@ -62,6 +62,11 @@ verify:
     @echo "=> Running Full Regression Verification (check + test + prompt-lint)..."
     bash bin/hooks/run-suite.sh --pfc-args=--all
 
+# CI와 같은 검증: verify에 full 프로필과 도메인 정책(Terraform/Helm/K8s/conftest) 검사를 더한다.
+# 플래그는 run-suite가 최상위 pre-flight에만 전달하고 도메인 테스트 픽스처에는 물려주지 않는다.
+verify-ci:
+    RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify
+
 # -----------------------------------------------------------------------------
 # Documentation
 # -----------------------------------------------------------------------------
@@ -72,7 +77,7 @@ verify:
 # contexts/INDEX.md 재생성 (SKILL.md 라우팅 테이블이 바뀐 뒤 실행)
 # 임시 파일은 반드시 목적지와 같은 디렉토리에 생성해 rename이 원자적으로 동작하도록 한다.
 # mktemp 기본 권한(0600)을 그대로 mv하면 기존 INDEX.md의 읽기 권한까지 사라지므로
-# 기존 모드를 GNU/BSD stat으로 보존하고 새 파일은 0644로 생성한다.
+# 기존 모드를 stat으로 보존하고 새 파일은 0644로 생성한다.
 # 생성/권한 변경/이동 도중 오류가 나도 EXIT trap으로 스테이징 파일을 정리한다.
 docs-index:
     @echo "=> Regenerating contexts/INDEX.md..."
@@ -81,7 +86,7 @@ docs-index:
     if bash bin/utils/generate-context-index.sh > "$tmp"; then \
         mode=644; \
         if [ -e contexts/INDEX.md ]; then \
-            mode=$(stat -c %a contexts/INDEX.md 2>/dev/null || stat -f %Lp contexts/INDEX.md); \
+            mode=$(stat -c %a contexts/INDEX.md); \
         fi; \
         chmod "$mode" "$tmp"; \
         mv "$tmp" contexts/INDEX.md; \

@@ -90,8 +90,8 @@ rc1=99
 rc2=99
 t0=$(python3 -c 'import time; print(time.monotonic())')
 parallel_pair_run CMD1 CMD2 rc1 rc2 "$TMP/o7" "$TMP/o8"
-# BSD macOS `date` has no %N. Use a monotonic timer so wall-clock jumps do
-# not corrupt the parallelism threshold or silently lose subsecond precision.
+# Use a monotonic timer so wall-clock jumps do not corrupt the parallelism
+# threshold or silently lose subsecond precision.
 elapsed=$(
   python3 - "$t0" <<'PY'
 import sys

@@ -13,26 +13,13 @@
 # 갈리는지는 prompt-lint.sh 의 check_index_freshness 가 diff로 판정하므로, 이 스크립트가
 # 파일을 직접 덮어쓰면 판정 대상 자체가 사라진다).
 #
-# 사용: bash bin/utils/generate-context-index.sh > contexts/INDEX.md
+# 사용: just docs-index (직접 리다이렉트하면 실패 시 INDEX.md가 빈 파일이 된다)
 
 set -euo pipefail
 
-# macOS 기본 BSD readlink에는 -f가 없다. 호출 위치와 심볼릭 링크 여부에
-# 관계없이 스크립트의 실제 위치를 찾고, 실패하면 빈 색인을 성공으로 출력하지 않는다.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 gci_resolve_script_path() {
-  local path=$1 dir target hops=0
-  while [ -L "$path" ]; do
-    hops=$((hops + 1))
-    [ "$hops" -le 40 ] || return 1
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 GCI_SCRIPT_PATH=$(gci_resolve_script_path "${BASH_SOURCE[0]}") || {
@@ -52,7 +39,7 @@ CONTEXTS_DIR="$REPO_ROOT/contexts"
 echo "# Contexts Index"
 echo
 echo "> 자동 생성 문서입니다. 직접 편집하지 말고 아래 명령으로 재생성하십시오:"
-echo "> \`bash bin/utils/generate-context-index.sh > contexts/INDEX.md\`"
+echo "> \`just docs-index\`"
 echo ">"
 echo "> 각 워크스페이스 SKILL.md의 라우팅 테이블을 그대로 모은 색인이므로, 실제 조항 내용은"
 echo "> 반드시 해당 참조 문서를 직접 여십시오. 전체 이론적 배경은 [README.md](README.md) 참고."

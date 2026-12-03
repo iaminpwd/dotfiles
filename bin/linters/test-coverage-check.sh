@@ -5,20 +5,9 @@
 
 set -euo pipefail
 
-# GNU readlink -f는 macOS 기본 BSD readlink에 없다. symlink/상대 경로를
-# plain readlink + cd -P로 해석해 호출 CWD와 관계없이 정본 저장소를 찾는다.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 tcc_canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 TCC_SCRIPT_PATH=$(tcc_canonical_path "${BASH_SOURCE[0]}")

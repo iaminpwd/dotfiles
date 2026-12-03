@@ -129,7 +129,3 @@ edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#555555
 ## 9. 서드파티/OSS 도구 아이콘 표현
 
 - **[MUST]** AWS/Azure 네이티브 리소스가 아닌 OSS/서드파티 도구는 `040-third-party-icon-library.md`에 확정된 방식(이미지형 또는 shape 예외)을 그대로 적용할 것. 도구 목록·URL의 SSOT는 040이며 본 절에서 재나열하지 않습니다.
-
-## 10. 레이아웃 계산 원칙 (Layout Calculation)
-
-좌표·크기 역산, 형제 정렬, 엣지 waypoint, 생성 직후 배치 검증 규칙은 `015-layout-calculation-standard.md`로 분리되었습니다. 노드 5개를 넘는 다이어그램을 생성할 때는 해당 모듈을 참조할 것.
