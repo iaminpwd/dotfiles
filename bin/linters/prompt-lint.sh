@@ -18,18 +18,9 @@
 #      덩그러니 출력된다(실측된 증상).
 set -euo pipefail
 
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 prompt_lint_canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 PROMPT_LINT_SCRIPT_PATH=$(prompt_lint_canonical_path "${BASH_SOURCE[0]}")

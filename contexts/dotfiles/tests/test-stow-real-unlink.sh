@@ -269,7 +269,7 @@ helper.install(str(owned / "stow"), "demo", str(owned / "home"))
 after = link.lstat()
 assert (prior.st_dev, prior.st_ino) == (after.st_dev, after.st_ino)
 
-# macOS exposes temp roots through aliases such as /var -> /private/var.
+# HOME may be reached through an ancestor alias symlink.
 # A symlink in a HOME ancestor (not the HOME leaf) must not make the
 # relative link target dangle when source and target spellings differ.
 alias_root = root / "ancestor-alias"

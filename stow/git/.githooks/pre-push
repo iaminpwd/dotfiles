@@ -8,22 +8,12 @@ set -euo pipefail
 export PFC_PROFILE=full
 
 # The installed global hook may itself be a symlink (or a link to a link).
-# Resolve it without GNU readlink -f, which macOS does not provide.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 resolve_hook_source() {
-  local path=$1 parent target depth=0
-  while [ -L "$path" ]; do
-    [ "$depth" -lt 40 ] || return 1
-    parent=$(CDPATH='' cd -P "$(dirname "$path")" && pwd -P) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path=$target ;;
-    *) path=$parent/$target ;;
-    esac
-    depth=$((depth + 1))
-  done
-  parent=$(CDPATH='' cd -P "$(dirname "$path")" && pwd -P) || return 1
-  [ -f "$parent/$(basename "$path")" ] || return 1
-  printf '%s/%s\n' "$parent" "$(basename "$path")"
+  local resolved
+  resolved=$(readlink -e -- "$1") || return 1
+  [ -f "$resolved" ] || return 1
+  printf '%s\n' "$resolved"
 }
 
 PP_HOOK_PATH=$(resolve_hook_source "${BASH_SOURCE[0]}") || {

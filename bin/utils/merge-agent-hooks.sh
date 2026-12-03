@@ -4,21 +4,9 @@
 
 set -euo pipefail
 
-# GNU readlink -f는 macOS 기본 BSD readlink에 없다. fresh install 시 Homebrew
-# coreutils가 설치돼 있어도 현재 Ansible 프로세스는 새 .zshenv/gnubin PATH를 다시
-# 로드하지 않으므로, plain readlink + cd -P만으로 경로를 정규화한다.
+# 심볼릭 링크 체인을 끝까지 따라가 실제 경로를 얻는다(GNU readlink).
 canonical_path() {
-  local path=$1 dir target
-  while [ -L "$path" ]; do
-    dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-    target=$(readlink "$path") || return 1
-    case "$target" in
-    /*) path="$target" ;;
-    *) path="$dir/$target" ;;
-    esac
-  done
-  dir=$(cd -P "$(dirname "$path")" && pwd) || return 1
-  printf '%s/%s\n' "$dir" "$(basename "$path")"
+  readlink -f -- "$1"
 }
 
 # lib/ 경로를 리터럴로 분리하여 shellcheck SC1091 오류 회피 (심볼릭 링크 호출 호환성 보장)

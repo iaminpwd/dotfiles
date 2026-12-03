@@ -25,11 +25,9 @@ setopt SHARE_HISTORY            # 여러 터미널 창 간에 히스토리 실�
 export ANSIBLE_HOME="$HOME/.cache/ansible"
 
 # 1. 파일/에디터 관련
-# OS별 파일 탐색기 별칭 분기 처리 (WSL, 리눅스, macOS)
+# 파일 탐색기 별칭 (WSL은 Windows 탐색기, 그 외 Ubuntu 데스크톱은 xdg-open)
 if grep -qi microsoft /proc/version 2>/dev/null; then
   alias e='explorer.exe .'
-elif [[ "$OSTYPE" == darwin* ]]; then
-  alias e='open .'
 elif command -v xdg-open &>/dev/null; then
   alias e='xdg-open .'
 fi

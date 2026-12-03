@@ -44,19 +44,12 @@ new_repo "$BASE"
 check "$BASE" || fail "empty domain checker"
 ok "empty domain checker"
 
-# BSD readlink without -f, invoked through a symlink with unrelated CWD.
-BSD="$TMP/bsd"
-new_repo "$BSD"
-ln -s bin/linters/test-coverage-check.sh "$BSD/check"
-mkdir -p "$BSD/fake-bin"
-cat >"$BSD/fake-bin/readlink" <<'READLINK'
-#!/bin/sh
-if [ "${1:-}" = -f ]; then exit 91; fi
-exec /usr/bin/readlink "$@"
-READLINK
-chmod +x "$BSD/fake-bin/readlink"
-(cd / && PATH="$BSD/fake-bin:$PATH" bash "$BSD/check" >"$TMP/bsd-out" 2>&1) || fail "BSD readlink compatibility"
-ok "BSD readlink compatibility"
+# Invoked through a symlink with unrelated CWD.
+LINKED="$TMP/linked"
+new_repo "$LINKED"
+ln -s bin/linters/test-coverage-check.sh "$LINKED/check"
+(cd / && bash "$LINKED/check" >"$TMP/linked-out" 2>&1) || fail "symlink invocation from unrelated CWD"
+ok "symlink invocation from unrelated CWD"
 
 # A newly added test must be listed automatically. --list must not execute it.
 NEW="$TMP/new"

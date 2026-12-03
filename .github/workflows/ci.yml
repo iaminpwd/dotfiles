@@ -163,22 +163,12 @@ jobs:
           fi
           exit "$result"
 
-  # bootstrap.sh가 지원 OS에서 끝까지 동작하고 재실행해도 안전한지(멱등성) 검증.
-  # RHEL(dnf)은 네이티브 러너가 없고, 컨테이너로 대체하면 ansible docker 롤의 systemd 요구를
-  # 못 채워 무관한 이유로 실패하므로 이번 범위에서 제외한다.
+  # bootstrap.sh가 Ubuntu에서 끝까지 동작하고 재실행해도 안전한지(멱등성) 검증.
   bootstrap-smoke:
     needs: bootstrap-changes
     if: needs.bootstrap-changes.outputs.run == 'true'
-    name: Bootstrap Smoke (${{ matrix.name }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: debian
-            os: ubuntu-latest
-          - name: macos
-            os: macos-latest
-    runs-on: ${{ matrix.os }}
+    name: Bootstrap Smoke (ubuntu)
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     # verify job과 동일한 이유(mise github: 백엔드 rate limit 회피)로 GITHUB_TOKEN을 넘긴다.
     env:
@@ -190,12 +180,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-
-      # macos-latest 기본 tap인 aws/tap(미사용, untrusted)이 이후 모든 brew 호출마다 경고를 띄운다.
-      # 신뢰 범위를 넓히는 대신 안 쓰는 tap 자체를 제거해 경고를 없앤다.
-      - name: Untap unused pre-installed Homebrew tap (aws/tap)
-        if: runner.os == 'macOS'
-        run: brew untap aws/tap || true
 
       - name: Bootstrap (1st run)
         run: ./bootstrap.sh < /dev/null
@@ -217,7 +201,7 @@ jobs:
           STOW_REQUIRE_REAL: '1'
         run: |
           # bootstrap.sh exports mise shims only in its own process; a new
-          # GitHub Actions step starts with a fresh PATH (notably on macOS).
+          # GitHub Actions step starts with a fresh PATH.
           export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
           bash contexts/dotfiles/tests/test-stow-backup.sh
           bash contexts/dotfiles/tests/test-stow-real-failure.sh

@@ -39,7 +39,7 @@
 <text x="1038" y="182" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="15" font-weight="400" fill="#52687D" text-anchor="start">개인 설정과 설치 확인</text>
 <rect x="37" y="200" width="449" height="116" rx="14" fill="#FFFFFF" stroke="#8ABDF0" stroke-width="2"/>
 <text x="55" y="239" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="22" font-weight="700" fill="#143657" text-anchor="start">1.1 OS 패키지 준비</text>
-<text x="55" y="272" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="17" font-weight="400" fill="#344E68" text-anchor="start">apt / dnf / brew 감지</text>
+<text x="55" y="272" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="17" font-weight="400" fill="#344E68" text-anchor="start">Ubuntu 확인 · apt</text>
 <text x="55" y="302" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="17" font-weight="400" fill="#344E68" text-anchor="start">필수 패키지 설치</text>
 <path d="M261 317V327" fill="none" stroke="#2779C9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#blue)"/>
 <rect x="37" y="333" width="449" height="116" rx="14" fill="#FFFFFF" stroke="#8ABDF0" stroke-width="2"/>
@@ -67,8 +67,8 @@
 <path d="M759 280V288" fill="none" stroke="#20956A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
 <rect x="535" y="292" width="451" height="99" rx="14" fill="#FFFFFF" stroke="#92D4B0" stroke-width="2"/>
 <text x="553" y="331" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="21" font-weight="700" fill="#143657" text-anchor="start">2.2 docker</text>
-<text x="553" y="364" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="16" font-weight="400" fill="#344E68" text-anchor="start">Debian/RHEL: Docker CE</text>
-<text x="553" y="384" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="16" font-weight="400" fill="#344E68" text-anchor="start">macOS: 수동 설치 안내</text>
+<text x="553" y="364" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="16" font-weight="400" fill="#344E68" text-anchor="start">Ubuntu: Docker CE</text>
+<text x="553" y="384" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="16" font-weight="400" fill="#344E68" text-anchor="start">systemd로 데몬 시작</text>
 <path d="M759 392V400" fill="none" stroke="#20956A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#green)"/>
 <rect x="535" y="404" width="451" height="84" rx="14" fill="#FFFFFF" stroke="#92D4B0" stroke-width="2"/>
 <text x="553" y="443" font-family="Malgun Gothic,Noto Sans CJK KR,sans-serif" font-size="21" font-weight="700" fill="#143657" text-anchor="start">2.3 zsh</text>

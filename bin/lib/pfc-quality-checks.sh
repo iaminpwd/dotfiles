@@ -16,8 +16,6 @@
 # `aws_s3_bucket.results` 줄이 매치되어 "Extended Support 추가 요금 감지"로 커밋이 막혔다.
 # 이 검증기는 전역 core.hooksPath 훅이라 임의 저장소가 그 오탐을 그대로 맞는다.
 #
-# \b 대신 문자 클래스를 쓰는 이유는 이식성이다. 이 훅은 macOS 에서도 도는데 BSD grep 은
-# \b 를 GNU 와 같게 해석한다는 보장이 없다(같은 사유로 아래 trivy 출력 정리도 sed -E 를 쓴다).
 PFC_EXTENDED_SUPPORT_PATTERN='Extended Support|Long Term Support|(^|[^A-Za-z])LTS([^A-Za-z]|$)'
 
 # 1. Shell Script Validation
@@ -349,11 +347,6 @@ validate_security() {
         --skip-dirs '**/tests/fixtures*' . >"$tmp_vuln" 2>&1; then
         # 결과 테이블에 취약점이 있는지 확인 (Total: 0 이 아닌 경우)
         # Trivy 출력에 ANSI 색상 코드가 포함되어 있을 수 있으므로 제거 후 검사
-        #
-        # `sed -r` 과 `\x1B` 는 둘 다 GNU sed 전용이다. 이 검증기는 전역 core.hooksPath
-        # 훅으로 macOS 에서도 도는데, BSD sed 는 -r 을 모르는 옵션으로 거절하고 \x 이스케이프도
-        # 해석하지 않는다. 그러면 이 대입이 실패하고 set -e 가 pre-flight-check 전체를
-        # 죽인다. POSIX 호환인 -E 와, ESC 문자를 printf 로 만들어 넘기는 방식으로 바꾼다.
         local clean_out esc
         esc=$(printf '\033')
         clean_out=$(sed -E "s/${esc}\[[0-9;]*[mK]//g" "$tmp_vuln")
