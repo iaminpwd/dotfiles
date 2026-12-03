@@ -100,9 +100,9 @@ Stop은 변경 파일·Ansible 검사, Terraform 구성(.tf/.tf.json/.tfvars/.tf
 - `just check-changed`: 변경 영역의 핵심 회귀 테스트
 - `just check-domain`: 인프라·도메인 정책을 포함한 검사
 - `just verify`: 기본 검사와 전체 회귀 테스트
-- `just docs-review`: 표현·분량·벤더 용어 등 선택적 문서 리뷰
+- `just verify-ci`: CI와 같은 검증(full 프로필 + 도메인 정책)
 
-문서 린트의 기본 게이트는 참조·색인·구문 정합성입니다. Stop에서는 마크다운 변경이 있을 때만 코드 예제를 검사합니다.
+문서 린트의 게이트는 참조·색인·구문 정합성입니다.
 도메인 도구의 전용 회귀 테스트는 해당 스위트를 명시적으로 실행하거나 CI의 전체 회귀에서 검증합니다.
 pre-push 회귀 테스트는 `DOTFILES_PRE_PUSH=1 git push`로 선택할 수 있습니다. 훅 설정 갱신은 `merge-agent-hooks.sh`가 최종 JSON이 달라진 파일만 백업한 뒤 적용합니다.
 
@@ -118,9 +118,9 @@ pre-push 회귀 테스트는 `DOTFILES_PRE_PUSH=1 git push`로 선택할 수 있
 | `DOTFILES_PRE_PUSH=1 git push` | push 범위의 변경 파일 | 관련 `contexts/*/tests/run.sh` 스위트. 저장소 핵심 공용 라이브러리 변경은 도메인 전체로 확대 |
 | `just test` | 수동 실행 | `contexts/*/tests/run.sh` 전체 (pre-flight 정책 스캔과 별개) |
 | `just verify` | 수동 실행 | Pre-flight `--all`, 프롬프트·테스트 등록 린트, 모든 도메인 회귀 테스트 |
-| GitHub Actions CI | PR/push 등 | `RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify` + 필요한 OS별 설치 스모크 |
+| GitHub Actions CI | PR/push 등 | `just verify-ci`(full 프로필 + 도메인 정책) + 필요한 OS별 설치 스모크 |
 
-`just verify`는 `just check-domain`의 완전한 대체 명령이 아닙니다. 로컬에서 CI와 같은 도메인 정책 검사를 원하면 `RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify`를 사용합니다. `test-coverage-check.sh`는 **발견된 테스트와 실행기 등록**을 검사할 뿐, 각 소스 변경에 정확한 테스트가 연결됐다는 증명이나 분기 커버리지 측정은 하지 않습니다.
+`just verify`는 `just check-domain`의 완전한 대체 명령이 아닙니다. 로컬에서 CI와 같은 도메인 정책 검사를 원하면 `just verify-ci`를 사용합니다. `test-coverage-check.sh`는 **발견된 테스트와 실행기 등록**을 검사할 뿐, 각 소스 변경에 정확한 테스트가 연결됐다는 증명이나 분기 커버리지 측정은 하지 않습니다.
 
 수정 후 선택되는 개별 테스트는 `bash bin/hooks/stop-regression-check.sh --list`로 미리 확인합니다. 실제로 사용되는 핵심 연결 관계는 다음과 같습니다.
 

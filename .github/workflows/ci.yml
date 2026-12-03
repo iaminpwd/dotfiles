@@ -154,7 +154,7 @@ jobs:
           # Route the flag only to the top-level preflight inside run-suite.
           # Domain fixtures run in independent contexts; inheriting the flag
           # in all test runners could change their isolated test contracts.
-          RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify || result=$?
+          just verify-ci || result=$?
           if [ -f "$DOTFILES_SUITE_TIMING_LOG" ]; then
             echo "=== dotfiles test durations (seconds, slowest first) ==="
             sort -t "$(printf '\t')" -k2,2nr "$DOTFILES_SUITE_TIMING_LOG"
@@ -200,10 +200,8 @@ jobs:
       - name: Bootstrap (1st run)
         run: ./bootstrap.sh < /dev/null
 
-      # exit code만으론 "안 죽었다"만 증명되므로, README 성공 기준(도구/symlink/AI 룰 주입)을 별도 확인.
-      # 1st/2nd run 양쪽에서 동일 검증을 호출하므로 스크립트로 SSOT화(.github/scripts/verify-bootstrap-env.sh).
-      - name: Verify environment matches README's success criteria (after 1st run)
-        run: bash .github/scripts/verify-bootstrap-env.sh
+      # README 성공 기준(도구/symlink/AI 룰 주입)은 bootstrap.sh가 매 실행 끝에
+      # .github/scripts/verify-bootstrap-env.sh로 직접 검증하므로 별도 단계를 두지 않는다.
 
       - name: Bootstrap (2nd run - idempotency check)
         run: |
@@ -211,9 +209,6 @@ jobs:
           SECOND_BOOTSTRAP_LOG="$RUNNER_TEMP/bootstrap-second.log"
           ./bootstrap.sh < /dev/null | tee "$SECOND_BOOTSTRAP_LOG"
           bash .github/scripts/assert-idempotent-ansible-recap.sh "$SECOND_BOOTSTRAP_LOG"
-
-      - name: Verify environment matches README's success criteria (after 2nd run)
-        run: bash .github/scripts/verify-bootstrap-env.sh
 
       # Run only after bootstrap installed GNU Stow + Ansible. Deliberately
       # inject EIO on the second real symlink syscall in a disposable HOME.

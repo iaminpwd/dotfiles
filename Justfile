@@ -38,10 +38,6 @@ check-domain:
 check-changed:
     bash bin/hooks/stop-regression-check.sh
 
-# 선택적인 문서 표현·분량 리뷰
-docs-review:
-    PROMPT_LINT_REVIEW=1 bash bin/linters/prompt-lint.sh
-
 # 스크립트 멱등성 검사 (개별 테스트)
 check-idempotency file:
     @printf '=> Checking Idempotency for %s\n' {{quote(file)}}
@@ -65,6 +61,11 @@ test:
 verify:
     @echo "=> Running Full Regression Verification (check + test + prompt-lint)..."
     bash bin/hooks/run-suite.sh --pfc-args=--all
+
+# CI와 같은 검증: verify에 full 프로필과 도메인 정책(Terraform/Helm/K8s/conftest) 검사를 더한다.
+# 플래그는 run-suite가 최상위 pre-flight에만 전달하고 도메인 테스트 픽스처에는 물려주지 않는다.
+verify-ci:
+    RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify
 
 # -----------------------------------------------------------------------------
 # Documentation

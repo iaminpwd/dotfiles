@@ -132,15 +132,6 @@ fingerprint() {
   } | git hash-object --stdin
 }
 
-DOCUMENTS_CHANGED=0
-while IFS= read -r -d '' changed; do
-  case "$changed" in *.md) DOCUMENTS_CHANGED=1 ;; esac
-done < <(
-  git -C "$git_root" diff --cached --name-only --no-renames -z
-  git -C "$git_root" diff --name-only --no-renames -z
-  git -C "$git_root" ls-files --others --exclude-standard -z
-)
-
 before=$(fingerprint) || before=""
 [ -n "$before" ] && [ -f "$cache_file" ] && [ "$(cat "$cache_file")" = "$before" ] && exit 0
 
@@ -192,7 +183,6 @@ scope_fingerprint() {
       fi
     done
     if [ "$scope" = prompt ]; then
-      printf 'examples=%s\n' "$DOCUMENTS_CHANGED"
       git -C "$git_root" ls-files -z || return 1
     fi
     git hash-object --no-filters -- "${files[@]}" || return 1
@@ -243,7 +233,7 @@ RC=0
 SCOPE_CACHEABLE=()
 for i in "${!SCRIPTS[@]}"; do
   current_rc=0
-  current_out=$(cd "$git_root" && PFC_PROFILE=stop PROMPT_LINT_REVIEW=0 PROMPT_LINT_EXAMPLES="$DOCUMENTS_CHANGED" "$rs" "${SCRIPTS[i]}" --pfc-args="--changed" 2>&1) || current_rc=$?
+  current_out=$(cd "$git_root" && PFC_PROFILE=stop "$rs" "${SCRIPTS[i]}" --pfc-args="--changed" 2>&1) || current_rc=$?
   OUT+="${current_out}"$'\n'
   [ "$current_rc" -eq 0 ] || RC=1
   if [ "$i" -gt 0 ]; then

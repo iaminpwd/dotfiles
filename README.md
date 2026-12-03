@@ -79,7 +79,7 @@ just verify    # 전체 기본 검사 + 프롬프트·테스트 등록 검사 + 
 just check-domain  # Terraform/SAM/Helm/K8s 등 도메인 정책 검사까지 명시적으로 실행
 ```
 
-`just verify`는 기본 정책 프로필만 실행하므로 CI와 동일한 도메인 정책까지 검사하려면 `RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify`를 실행합니다. 검증 러너는 성공한 항목을 `-> [✓] <경로>`로 요약하고, 실패한 항목은 상세 로그를 출력합니다. `[WARNING]`·`SKIP`은 실행 환경이나 검사 범위를 확인해야 하며 전체 검증이 완료됐다는 의미가 아닙니다.
+`just verify`는 기본 정책 프로필만 실행하므로 CI와 동일한 도메인 정책까지 검사하려면 `just verify-ci`를 실행합니다. 검증 러너는 성공한 항목을 `-> [✓] <경로>`로 요약하고, 실패한 항목은 상세 로그를 출력합니다. `[WARNING]`·`SKIP`은 실행 환경이나 검사 범위를 확인해야 하며 전체 검증이 완료됐다는 의미가 아닙니다.
 
 ---
 
@@ -163,10 +163,10 @@ dotfiles/
 | 커밋 | 시크릿 검사, `PFC_PROFILE=quick` 등 빠른 검사 |
 | AI Stop (Claude/Antigravity/Codex) | 변경 감지 후 공통 `PFC_PROFILE=stop` 및 선택적 회귀 검사 (Codex는 /hooks 신뢰 필요) |
 | 푸시 | 기본 회귀 검사 생략; 필요한 경우 `DOTFILES_PRE_PUSH=1 git push` |
-| CI | `RUN_SUITE_PFC_DOMAIN_CHECKS=1 PFC_PROFILE=full just verify`와 조건별 bootstrap smoke |
+| CI | `just verify-ci`(full 프로필 + 도메인 정책)와 조건별 bootstrap smoke |
 | 수동 전체 도메인 | `just check-domain`으로 Terraform/SAM/K8s 등 추가 정책 검사 |
 
-주간·수동 CI 또는 설치 경로 영향 변경 시 bootstrap smoke를 실행합니다. 상세 검증 조건·WARNING/SKIP 의미는 [dotfiles 로컬 지침](contexts/dotfiles/SKILL.md)과 [bin 도구 안내](bin/README.md)에 있습니다.
+주간·수동 CI 또는 설치 경로 영향 변경 시 bootstrap smoke를 실행합니다. 상세 검증 조건·WARNING/SKIP 의미는 [bin 도구 안내](bin/README.md)에 있습니다.
 
 ---
 
