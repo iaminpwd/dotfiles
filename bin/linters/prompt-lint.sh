@@ -176,7 +176,7 @@ check_index_freshness() {
     # 맥락 줄도 반드시 echo + "[WARNING]" 접두사여야 한다(이 파일 상단 [출력 규약] 참조).
     # log_info 로 두면 QUIET=1 이 기본인 훅·run-suite·CI 경로에서 "어긋났다"만 뜨고 정작
     # 고치는 방법은 한 번도 출력되지 않는다.
-    echo "[WARNING]     'bash bin/utils/generate-context-index.sh > contexts/INDEX.md' 로 재생성하십시오."
+    echo "[WARNING]     'just docs-index' 로 재생성하십시오."
   fi
   rm -f "$tmp"
   log_info "[INFO] 색인 최신성 검사 완료."
