@@ -18,6 +18,17 @@ while [ -L "$SOURCE" ]; do
 done
 SCRIPT_DIR=$(cd -P "$(dirname "$SOURCE")" && pwd)
 
+# WSL에서 Windows 드라이브(/mnt/<드라이브>)에 클론하면 권한·실행 비트·심볼릭 링크가
+# 깨진다. 설치를 시작하기 전에 Linux 홈 아래로 옮기도록 안내하고 중단한다.
+case "$SCRIPT_DIR" in
+/mnt/[a-zA-Z] | /mnt/[a-zA-Z]/*)
+  if grep -qi microsoft /proc/version 2>/dev/null; then
+    echo "❌ WSL의 Windows 드라이브 경로($SCRIPT_DIR)에서는 실행할 수 없습니다. ~/ 아래에 클론한 뒤 다시 실행하십시오." >&2
+    exit 1
+  fi
+  ;;
+esac
+
 # Linux 최소 설치에서도 root 사용자는 sudo 없이 bootstrap할 수 있어야 한다.
 # 일반 사용자는 sudo를 사용하고, 둘 다 불가능하면 command-not-found 대신 명확히 차단한다.
 run_as_root() {
@@ -130,10 +141,8 @@ bash "$SCRIPT_DIR/bin/utils/install-mise.sh"
 
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
 
-# 3. 글로벌 도구(Ansible, Just) 설치 (mise 활용)
-echo "=> Installing Ansible & Just via mise & pipx..."
-# ansible-core와 just는 pipx/직접 설치 패턴 대신, mise 환경(config.toml)에 위임하여 SSOT를 유지합니다.
-
+# 3. 글로벌 도구(Ansible, Just 등) 설치
+# ansible-core와 just는 별도 설치 대신 mise 환경(config.toml)에 위임하여 SSOT를 유지합니다.
 echo "========================================================="
 echo "=> 🚀 Running 'mise install' automatically..."
 # PATH 는 바로 위(mise 설치 직후)에서 shims 와 함께 이미 확정했다. 여기서 다시 export
@@ -141,9 +150,6 @@ echo "=> 🚀 Running 'mise install' automatically..."
 # 홈 설정을 먼저 링크할 필요 없이 MISE_GLOBAL_CONFIG_FILE로 정본을 직접 읽는다.
 # GNU Stow의 경로 기반 쓰기 대신 dirfd 기반 설치를 사용해 symlink 교체 경쟁을 방어한다.
 bootstrap_mise_config
-
-echo "========================================================="
-echo "=> 🚀 Running 'just setup' automatically..."
 
 if command -v trufflehog &>/dev/null; then
   echo "=> 로컬 dotfiles 디렉토리 시크릿 검증 중..."
@@ -159,6 +165,8 @@ chmod +x "$SCRIPT_DIR/stow/git/.githooks/pre-commit" "$SCRIPT_DIR/stow/git/.gith
 
 cd "$SCRIPT_DIR" || exit 1
 
+echo "========================================================="
+echo "=> 🚀 Running 'just setup' automatically..."
 if command -v just &>/dev/null; then
   just setup
 elif [ -x "$HOME/.local/share/mise/shims/just" ]; then
@@ -179,11 +187,9 @@ if [ ! -f "$HOME/.gitconfig.local" ]; then
   read -r -p "Git 사용자 이름 (예: 홍길동): " git_name || true
   read -r -p "Git 이메일 주소: " git_email || true
   if [ -n "$git_name" ] && [ -n "$git_email" ]; then
-    cat >"$HOME/.gitconfig.local" <<EOF
-[user]
-    name = $git_name
-    email = $git_email
-EOF
+    # 이름·이메일에 " 나 \ 가 있어도 gitconfig 형식이 깨지지 않도록 git이 직접 이스케이프하게 한다.
+    git config --file "$HOME/.gitconfig.local" user.name "$git_name"
+    git config --file "$HOME/.gitconfig.local" user.email "$git_email"
     echo "✅ ~/.gitconfig.local 생성 완료."
   else
     echo "⏭️ Git 설정 건너뜀 (추후 ~/.gitconfig.local 에 직접 설정 가능)"

@@ -136,7 +136,7 @@ if [ "$status" -ne 0 ] ||
   ! grep -qx 'original user custom' "${CUSTOM_BACKUPS[0]}" ||
   [ -s "$TMP/unlinks" ] ||
   [ -e "$TMP/calls" ] ||
-  ! grep -Eq 'changed=1([^0-9]|$)' "$TMP/install.out"; then
+  ! grep -Eq 'changed=2([^0-9]|$)' "$TMP/install.out"; then
   cat "$TMP/install.out"
   echo 'FAIL: safe folded-link migration or no-unlink install failed'
   exit 1

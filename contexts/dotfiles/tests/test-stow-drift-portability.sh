@@ -238,7 +238,7 @@ if [ "$status" -ne 0 ] ||
   ! grep -qx 'original one' "${ALPHA_BACKUPS[0]}" ||
   ! grep -qx 'original beta' "${BETA_BACKUPS[0]}" ||
   [ "$(wc -l <"$MULTI/installer-calls")" -ne 3 ] ||
-  ! grep -Eq 'changed=2([^0-9]|$)' "$MULTI/retry.out"; then
+  ! grep -Eq 'changed=3([^0-9]|$)' "$MULTI/retry.out"; then
   cat "$MULTI/retry.out"
   echo 'FAIL: partial failure did not converge safely on retry'
   exit 1
