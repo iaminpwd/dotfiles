@@ -33,7 +33,14 @@ chmod +x "$HOME_DIR/.local/bin/mise" "$HOME_DIR/.local/bin/user-tool"
 OUT=$(HOME="$HOME_DIR" PATH="/usr/bin:/bin" zsh -c '
   printf "mise=%s\n" "$(command -v mise || true)"
   printf "user=%s\n" "$(command -v user-tool || true)"
-')
+' 2>"$TMP/stderr")
+
+# 선택 도구(~/.cargo/env 등)가 없는 새 환경에서도 .zshenv가 오류를 내면 안 된다.
+if [ -s "$TMP/stderr" ]; then
+  echo "FAIL: .zshenv가 stderr에 오류를 출력함:" >&2
+  cat "$TMP/stderr" >&2
+  exit 1
+fi
 
 grep -qx "mise=$HOME_DIR/.local/bin/mise" <<<"$OUT"
 grep -qx "user=$HOME_DIR/.local/bin/user-tool" <<<"$OUT"

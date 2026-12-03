@@ -20,4 +20,8 @@ if [[ "$OSTYPE" == darwin* ]]; then
   unset _brew_prefix _gnu_pkg
 fi
 
+# rustup으로 설치한 Rust가 있을 때만 cargo 경로를 등록한다(없는 PC·CI에서 오류 방지).
+# mise shims가 우선하도록 아래 PATH 선언보다 먼저 읽는다.
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
+
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
