@@ -99,6 +99,7 @@ STOP_GATE_TIMEOUT=300
 ' "$GEMINI_HOOKS" >"$GEMINI_TMP"
 
 # Claude의 편집 이력·Stop 등록을 병합하고, 예전 QNotch 브리지 등록이 남아 있으면 지운다.
+# attribution 이 없을 때만 커밋 Co-Authored-By 줄과 PR 생성 표시를 끈다(사용자가 둔 값은 그대로 둔다).
 # 같은 그룹의 사용자 명령은 남기고, 브리지만 있던 그룹과 그 때문에 빈 이벤트는 지운다.
 # shellcheck disable=SC2016
 "$JQ" --arg cmd "$HOOK_SCRIPT" --arg gate "$GATE_HOOK_SCRIPT" --argjson gate_timeout "$STOP_GATE_TIMEOUT" \
@@ -129,6 +130,7 @@ STOP_GATE_TIMEOUT=300
         (.value |= strip_bridge) | select(.value | length > 0)
       else . end
     )
+  | .attribution //= {commit: "", pr: ""}
 ' "$CLAUDE_SETTINGS" >"$CLAUDE_TMP"
 
 # Codex uses a top-level hooks object (not Antigravity's named hook groups).
