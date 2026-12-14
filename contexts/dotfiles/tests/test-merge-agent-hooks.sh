@@ -383,6 +383,29 @@ else
   report "legacy-bridge (예전 QNotch 브리지만 제거, 사용자·관리 훅 보존)" 1 "$(jq -c '.hooks' "$LEGACY_CLAUDE")"
 fi
 
+# -----------------------------------------------------------------------------
+# Claude attribution 기본값
+# -----------------------------------------------------------------------------
+# attribution 이 없으면 커밋 Co-Authored-By 줄과 PR 생성 표시를 끈다(빈 문자열).
+# 사용자가 이미 둔 attribution 은 위 시험대로 그대로 두고, 다시 돌려도 바뀌지 않는다.
+FRESH_HOME="$TMP/fresh-home"
+mkdir -p "$FRESH_HOME/.claude"
+echo '{"model":"keep"}' >"$FRESH_HOME/.claude/settings.json"
+MISE_DATA_DIR="$REAL_MISE_DATA_DIR" HOME="$FRESH_HOME" bash "$MERGER" "$PLAYBOOK_DIR" >/dev/null
+FRESH_CLAUDE="$FRESH_HOME/.claude/settings.json"
+if jq -e '.attribution == {commit: "", pr: ""} and .model == "keep"' "$FRESH_CLAUDE" >/dev/null; then
+  report "claude (attribution 없으면 커밋·PR 표시 끄기)" 0
+else
+  report "claude (attribution 없으면 커밋·PR 표시 끄기)" 1 "$(jq -c '.attribution' "$FRESH_CLAUDE")"
+fi
+FRESH_RERUN_OUT="$TMP/fresh-rerun.out"
+MISE_DATA_DIR="$REAL_MISE_DATA_DIR" HOME="$FRESH_HOME" bash "$MERGER" "$PLAYBOOK_DIR" >"$FRESH_RERUN_OUT" 2>&1
+if ! grep -qF '[CHANGED]' "$FRESH_RERUN_OUT"; then
+  report "claude (attribution 기본값 재실행 멱등)" 0
+else
+  report "claude (attribution 기본값 재실행 멱등)" 1 "$(cat "$FRESH_RERUN_OUT")"
+fi
+
 TOTAL=$((PASS_COUNT + FAIL_COUNT))
 echo
 echo "$PASS_COUNT/$TOTAL 통과"
