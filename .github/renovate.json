@@ -137,9 +137,9 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "bin/utils/install-mise.sh의 MISE_VERSION pin을 jdx/mise GitHub Release로 추적",
+      "description": "install.sh의 MISE_VERSION pin을 jdx/mise GitHub Release로 추적",
       "managerFilePatterns": [
-        "bin/utils/install-mise.sh"
+        "install.sh"
       ],
       "matchStrings": [
         "MISE_VERSION=\"(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\""
@@ -151,12 +151,12 @@
     },
     {
       "customType": "regex",
-      "description": "ansible.builtin.git으로 커밋 SHA 고정된 oh-my-zsh 본체를 master 브랜치 최신 커밋으로 추적",
+      "description": "install.sh에서 커밋 SHA로 고정한 oh-my-zsh 본체를 master 최신 커밋으로 추적",
       "managerFilePatterns": [
-        "ansible/roles/zsh/tasks/main.yml"
+        "install.sh"
       ],
       "matchStrings": [
-        "repo: '(?<packageName>https://github\\.com/ohmyzsh/ohmyzsh)\\.git'[\\s\\S]*?version: (?<currentDigest>[0-9a-f]{40})"
+        "(?<packageName>https://github\\.com/ohmyzsh/ohmyzsh)\\.git (?<currentDigest>[0-9a-f]{40})"
       ],
       "depNameTemplate": "oh-my-zsh",
       "currentValueTemplate": "master",
@@ -164,24 +164,24 @@
     },
     {
       "customType": "regex",
-      "description": "zsh-autosuggestions 플러그인은 실행값을 commit SHA로 고정하고 주석의 안정 태그와 digest를 함께 추적",
+      "description": "zsh-autosuggestions 플러그인은 커밋 SHA로 고정하고 주석의 안정 태그와 함께 추적",
       "managerFilePatterns": [
-        "ansible/roles/zsh/tasks/main.yml"
+        "install.sh"
       ],
       "matchStrings": [
-        "repo: 'https://github\\.com/(?<packageName>zsh-users/zsh-autosuggestions)\\.git'[\\s\\S]*?version: (?<currentDigest>[0-9a-f]{40}) # (?<currentValue>\\S+)"
+        "https://github\\.com/(?<packageName>zsh-users/zsh-autosuggestions)\\.git (?<currentDigest>[0-9a-f]{40})\\s+# (?<currentValue>\\S+)"
       ],
       "depNameTemplate": "zsh-autosuggestions",
       "datasourceTemplate": "github-tags"
     },
     {
       "customType": "regex",
-      "description": "zsh-syntax-highlighting 플러그인은 실행값을 commit SHA로 고정하고 주석의 안정 태그와 digest를 함께 추적",
+      "description": "zsh-syntax-highlighting 플러그인은 커밋 SHA로 고정하고 주석의 안정 태그와 함께 추적",
       "managerFilePatterns": [
-        "ansible/roles/zsh/tasks/main.yml"
+        "install.sh"
       ],
       "matchStrings": [
-        "repo: 'https://github\\.com/(?<packageName>zsh-users/zsh-syntax-highlighting)\\.git'[\\s\\S]*?version: (?<currentDigest>[0-9a-f]{40}) # (?<currentValue>\\S+)"
+        "https://github\\.com/(?<packageName>zsh-users/zsh-syntax-highlighting)\\.git (?<currentDigest>[0-9a-f]{40})\\s+# (?<currentValue>\\S+)"
       ],
       "depNameTemplate": "zsh-syntax-highlighting",
       "datasourceTemplate": "github-tags"
