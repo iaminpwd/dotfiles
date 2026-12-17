@@ -1,12 +1,3 @@
-# 이 저장소가 생성하는 개인용 링크와 런타임 산출물
-/AGENTS.md
-/CLAUDE.md
-/.agent-state/
-/.agents/
-/.codex/
-# 저장소 내부에 임시로 만든 감사·수정용 Git worktree
-/.maintenance-*/
-# FinOps 테스트에서 Infracost가 생성하는 로컬 실행 캐시
-/contexts/pre-flight-check/tests/fixtures-finops/**/.infracost/
+# 로컬 에이전트 설정과 임시 worktree
+/.claude/
 __pycache__/
-*.pyc
