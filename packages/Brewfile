@@ -3,7 +3,6 @@
 brew "gnupg" # mise 설치 스크립트 서명 검증
 brew "tree"
 brew "wget"
-brew "watch" # alias kw
 
 # Docker 런타임. Docker Desktop을 쓰려면 "orbstack"을 "docker-desktop"으로 바꾼다.
 cask "orbstack" unless ENV.key?("DOTFILES_SKIP_DOCKER")

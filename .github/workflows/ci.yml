@@ -61,7 +61,7 @@ jobs:
         shell: zsh -l {0}
         run: |
           set -e
-          for tool in terraform kubectl gh jq python3; do
+          for tool in node python3 gh jq just; do
             case "$(command -v "$tool")" in
             "$HOME"/.local/share/mise/*) ;;
             *) echo "mise $tool 이 가려짐: $(command -v "$tool")"; exit 1 ;;

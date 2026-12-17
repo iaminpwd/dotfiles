@@ -159,10 +159,6 @@ install_tools() {
   log "mise 도구 (home/.config/mise/config.toml)"
   export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
   mise install -y
-  # ~/.tflint.hcl에 선언한 tflint 플러그인(aws·azurerm 등)을 받는다. 이미 있으면 건너뛴다.
-  if ! tflint --init --config "$HOME/.tflint.hcl" >/dev/null 2>&1; then
-    note "⚠️ tflint 플러그인 초기화 실패 — 나중에 'tflint --init --config ~/.tflint.hcl' 을 실행하십시오."
-  fi
 }
 
 # --- 5. Oh My Zsh와 플러그인 (커밋 고정) ---
@@ -315,7 +311,7 @@ main() {
   log "완료 — 변경 ${CHANGES}건"
   if [ -d "$BACKUP_DIR" ]; then note "옮긴 기존 파일: $(tilde "$BACKUP_DIR")"; fi
   note "새 셸 적용: exec zsh"
-  note "필요하면: gh auth login / gcloud auth login --no-launch-browser / infracost auth login"
+  note "필요하면: gh auth login / gcloud auth login --no-launch-browser"
 }
 
 # source로 불러 개별 함수를 시험할 수 있게, 직접 실행할 때만 main을 돈다.

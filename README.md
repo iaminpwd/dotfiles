@@ -38,7 +38,7 @@ WSL에서는 반드시 Linux 홈(`~/`) 아래에 클론합니다. `/mnt/c/` 아�
 install.sh           설치 진입점
 packages/            OS별 시스템 패키지 (apt.txt, Brewfile)
 home/                ~ 에 링크되는 설정 원본
-  .zshrc .zshenv .zprofile .gitconfig .gitignore_global .vimrc .tflint.hcl
+  .zshrc .zshenv .zprofile .gitconfig .gitignore_global .vimrc
   .config/mise/config.toml      CLI 도구·버전 목록
   .claude/CLAUDE.md             AI 에이전트 공통 지침 (.codex, .gemini는 이 파일을 가리킴)
 CLAUDE.md            이 저장소 작업 지침 (AGENTS.md는 이 파일을 가리킴)
@@ -78,5 +78,6 @@ git checkout archive/v1 -- contexts/drawio-gen   # 예: drawio-gen 스킬 복원
 | 에이전트 훅 | AI 턴 종료 시 자동 검증(Stop)과 편집 기록(PostToolUse) | `bin/hooks/` |
 | Git 훅 | 커밋 시 시크릿 스캔·검사, 커밋 메시지 규칙 | `stow/git/.githooks/` |
 | 도메인 검사 | DB 보안그룹 개방, 컨테이너 하드닝, K8s 정책 검사와 테스트 | `bin/linters/`, `bin/hooks/plugins/`, `contexts/*/tests/` |
+| 인프라 도구 | Terraform·Kubernetes·AWS·보안 스캐너 등 mise 도구와 별칭, `.tflint.hcl` | `stow/mise/`, `stow/zsh/.zshrc`, `stow/tflint/` |
 | Ansible 설치 | 패키지·Docker·zsh·stow·AI 에이전트 롤 | `ansible/` |
 | 안전 링크 설치기 | 디렉터리 FD·`O_NOFOLLOW` 기반 stow 설치·백업 | `bin/utils/stow-safe-*.py` |
