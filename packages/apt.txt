@@ -1,0 +1,10 @@
+# Ubuntu(WSL2 포함) 시스템 패키지. CLI 도구는 home/.config/mise/config.toml(mise)에 둔다.
+git
+curl
+unzip
+wget
+zsh
+tree
+ca-certificates
+gnupg
+dnsutils
