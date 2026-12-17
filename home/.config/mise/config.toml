@@ -1,9 +1,12 @@
 # CLI 도구와 버전. `mise install`로 설치하고, 버전은 Renovate가 PR로 올린다.
-# 쓰는 곳: tidia-mobile(Flutter 앱, tool/*.py, services/*), tidia-site, 이 저장소(just check).
+# 쓰는 곳: tidia-mobile(Flutter 앱, tool/*.py, services/*), tidia-desktop, tidia-site, 이 저장소(just check).
+# Flutter와 Rust(rustup)는 스스로 버전을 관리해 mise가 아니라 install.sh가 처음 한 번 설치한다.
 [tools]
 # 런타임
 node = "24.22.3"
 python = "3.14.11"
+# Android 빌드(Gradle)용. mise가 JAVA_HOME도 잡는다.
+java = "temurin-21.0.13+9.0.LTS"
 
 # 클라우드·GitHub
 gh = "2.103.3"

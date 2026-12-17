@@ -15,6 +15,7 @@ CHANGES=0
 MISE_VERSION="2026.11.15"
 MISE_GPG_FP="24853EC9F655CE80B48E6C3A8B81C9D17413A06D"   # https://mise.jdx.dev/installing-mise.html
 DOCKER_GPG_FP="9DC858229FC7DD38854AE2D88D81803C0EBFCD88" # https://docs.docker.com/engine/install/ubuntu/
+FLUTTER_VERSION="3.50.3"                                 # 새 설치에만 쓴다. 이후 버전은 각 프로젝트가 정한다.
 
 log() { printf '\n==> %s\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
@@ -162,6 +163,35 @@ install_tools() {
 }
 
 # --- 5. Oh My Zsh와 플러그인 (커밋 고정) ---
+# 앱 개발 도구: Flutter(tidia-mobile), Rust(tidia-desktop). Java는 mise가 설치한다.
+# 둘 다 스스로 업데이트하는 도구라 이미 있으면 건드리지 않는다.
+install_app_sdks() {
+  log "앱 개발 도구 (Flutter, Rust)"
+  local flutter_dir="$HOME/flutter" tool
+  if [ ! -x "$flutter_dir/bin/flutter" ]; then
+    git clone -q --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$flutter_dir"
+    changed "Flutter $FLUTTER_VERSION 설치: $(tilde "$flutter_dir")"
+  fi
+  mkdir -p "$HOME/.local/bin"
+  for tool in flutter dart; do
+    if [ "$(readlink "$HOME/.local/bin/$tool" 2>/dev/null)" != "$flutter_dir/bin/$tool" ]; then
+      ln -sfn "$flutter_dir/bin/$tool" "$HOME/.local/bin/$tool"
+      changed "링크: ~/.local/bin/$tool"
+    fi
+  done
+  # 첫 실행 때 Dart SDK를 받는다. 실패해도 나머지 설치는 계속한다.
+  if ! "$flutter_dir/bin/flutter" --version >/dev/null 2>&1; then
+    note "⚠️ Flutter 초기화 실패 — 'flutter doctor' 로 확인하십시오."
+  fi
+
+  if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+    # 공식 설치 스크립트. --no-modify-path: PATH는 home/.zshenv가 ~/.cargo/env로 잡는다.
+    curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs |
+      sh -s -- -y -q --no-modify-path --default-toolchain stable
+    changed "Rust(rustup) 설치: ~/.cargo"
+  fi
+}
+
 clone_pinned() {
   local dest=$1 url=$2 sha=$3
   if [ -d "$dest/.git" ] && [ "$(git -C "$dest" rev-parse HEAD 2>/dev/null)" = "$sha" ]; then
@@ -303,6 +333,7 @@ main() {
   install_mise
   link_dotfiles
   install_tools
+  install_app_sdks
   install_zsh
   log "구 구조 흔적 정리"
   cleanup_legacy
@@ -311,6 +342,11 @@ main() {
   log "완료 — 변경 ${CHANGES}건"
   if [ -d "$BACKUP_DIR" ]; then note "옮긴 기존 파일: $(tilde "$BACKUP_DIR")"; fi
   note "새 셸 적용: exec zsh"
+  if [ "$OS" = macos ]; then
+    note "iOS·Android 빌드: App Store에서 Xcode, 'brew install --cask android-studio' 설치 후 'flutter doctor'"
+  else
+    note "Android 빌드: Android SDK 설치 후 'flutter doctor'"
+  fi
   note "필요하면: gh auth login / gcloud auth login --no-launch-browser"
 }
 

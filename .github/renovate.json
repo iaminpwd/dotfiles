@@ -145,6 +145,19 @@
       ],
       "depNameTemplate": "zsh-syntax-highlighting",
       "datasourceTemplate": "github-tags"
+    },
+    {
+      "customType": "regex",
+      "description": "install.sh의 FLUTTER_VERSION(새 설치용)을 Flutter 안정 태그로 추적",
+      "managerFilePatterns": [
+        "install.sh"
+      ],
+      "matchStrings": [
+        "FLUTTER_VERSION=\"(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+      ],
+      "depNameTemplate": "flutter",
+      "packageNameTemplate": "flutter/flutter",
+      "datasourceTemplate": "github-tags"
     }
   ]
 }
