@@ -9,15 +9,15 @@ python = "3.14.11"
 java = "temurin-21.0.13+9.0.LTS"
 
 # 클라우드·GitHub
-gh = "2.103.3"
+gh = "2.107.0"
 # gcloud는 tidia 앱의 Google Cloud 프로젝트(API 켜기·할당량 보기)에 쓴다. 레지스트리 백엔드는 vfox:jdx/vfox-gcloud.
 gcloud = "593.0.0"
 
 # 셸 도구
-fzf = "0.74.5"
+fzf = "0.75.0"
 jq = "1.8.2"
 yq = "4.54.3"
-bat = "0.26.1"
+bat = "0.27.0"
 fd = "10.5.2"
 just = "1.59.0"
 shellcheck = "0.11.0"
