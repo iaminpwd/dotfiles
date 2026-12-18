@@ -11,6 +11,8 @@ Ubuntu(WSL2 포함)와 macOS에서 같은 셸·Git·도구 환경을 만드는 �
 
 Homebrew 설치 스크립트는 서명을 검증할 방법이 없어 `install.sh`가 대신 실행하지 않습니다.
 
+Xcode와 Android Studio는 합쳐 15GB가 넘어서, `install.sh`가 다른 설치를 모두 끝낸 뒤 설치할지 한 번 묻습니다. Xcode 자동 설치는 App Store에 로그인돼 있어야 하고, 실패하면 App Store의 Xcode 화면을 엽니다. 설치 후 Android Studio를 한 번 실행해 SDK 마법사를 마치고 `flutter doctor`로 확인합니다.
+
 ### 공통
 
 ```bash
@@ -28,9 +30,11 @@ WSL에서는 반드시 Linux 홈(`~/`) 아래에 클론합니다. `/mnt/c/` 아�
 2. mise 설치: 설치 스크립트의 GPG 서명을 확인한 뒤 고정 버전을 설치
 3. `home/` 아래 파일을 같은 경로로 `~` 에 심볼릭 링크. 기존 파일은 `~/.dotfiles-backup/<시각>/`으로 옮김
 4. `mise install`로 `home/.config/mise/config.toml`의 도구 설치
-5. Oh My Zsh와 플러그인을 고정 커밋으로 설치, Ubuntu는 로그인 셸을 zsh로 변경
-6. 예전 구조(`bootstrap.sh`·Ansible)가 남긴 끊긴 링크와 에이전트 훅 등록 정리
-7. `~/.zshrc.local`(시크릿용, 권한 600)과 `~/.gitconfig.local`(Git 이름·이메일) 준비
+5. 앱 개발 도구: Flutter(`~/flutter`)와 Rust(rustup)를 없을 때만 설치. 이후 버전은 각 프로젝트가 관리
+6. Oh My Zsh와 플러그인을 고정 커밋으로 설치, Ubuntu는 로그인 셸을 zsh로 변경
+7. 예전 구조(`bootstrap.sh`·Ansible)가 남긴 끊긴 링크와 에이전트 훅 등록 정리
+8. `~/.zshrc.local`(시크릿용, 권한 600)과 `~/.gitconfig.local`(Git 이름·이메일) 준비
+9. macOS: Xcode·Android Studio가 없으면 설치할지 묻고, 승인하면 설치
 
 ## 구조
 
@@ -38,7 +42,7 @@ WSL에서는 반드시 Linux 홈(`~/`) 아래에 클론합니다. `/mnt/c/` 아�
 install.sh           설치 진입점
 packages/            OS별 시스템 패키지 (apt.txt, Brewfile)
 home/                ~ 에 링크되는 설정 원본
-  .zshrc .zshenv .zprofile .gitconfig .gitignore_global .vimrc .tflint.hcl
+  .zshrc .zshenv .zprofile .gitconfig .gitignore_global .vimrc
   .config/mise/config.toml      CLI 도구·버전 목록
   .claude/CLAUDE.md             AI 에이전트 공통 지침 (.codex, .gemini는 이 파일을 가리킴)
 CLAUDE.md            이 저장소 작업 지침 (AGENTS.md는 이 파일을 가리킴)
@@ -78,5 +82,6 @@ git checkout archive/v1 -- contexts/drawio-gen   # 예: drawio-gen 스킬 복원
 | 에이전트 훅 | AI 턴 종료 시 자동 검증(Stop)과 편집 기록(PostToolUse) | `bin/hooks/` |
 | Git 훅 | 커밋 시 시크릿 스캔·검사, 커밋 메시지 규칙 | `stow/git/.githooks/` |
 | 도메인 검사 | DB 보안그룹 개방, 컨테이너 하드닝, K8s 정책 검사와 테스트 | `bin/linters/`, `bin/hooks/plugins/`, `contexts/*/tests/` |
+| 인프라 도구 | Terraform·Kubernetes·AWS·보안 스캐너 등 mise 도구와 별칭, `.tflint.hcl` | `stow/mise/`, `stow/zsh/.zshrc`, `stow/tflint/` |
 | Ansible 설치 | 패키지·Docker·zsh·stow·AI 에이전트 롤 | `ansible/` |
 | 안전 링크 설치기 | 디렉터리 FD·`O_NOFOLLOW` 기반 stow 설치·백업 | `bin/utils/stow-safe-*.py` |

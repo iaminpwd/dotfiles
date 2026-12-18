@@ -61,10 +61,12 @@ jobs:
         shell: zsh -l {0}
         run: |
           set -e
-          for tool in terraform kubectl gh jq python3; do
+          for tool in node python3 java gh jq just; do
             case "$(command -v "$tool")" in
             "$HOME"/.local/share/mise/*) ;;
             *) echo "mise $tool 이 가려짐: $(command -v "$tool")"; exit 1 ;;
             esac
           done
+          flutter --version
+          cargo --version
           zsh -ic true # .zshrc(Oh My Zsh 포함)가 오류 없이 로드되는지

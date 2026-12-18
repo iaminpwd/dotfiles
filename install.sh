@@ -15,6 +15,7 @@ CHANGES=0
 MISE_VERSION="2026.11.15"
 MISE_GPG_FP="24853EC9F655CE80B48E6C3A8B81C9D17413A06D"   # https://mise.jdx.dev/installing-mise.html
 DOCKER_GPG_FP="9DC858229FC7DD38854AE2D88D81803C0EBFCD88" # https://docs.docker.com/engine/install/ubuntu/
+FLUTTER_VERSION="3.50.3"                                 # 새 설치에만 쓴다. 이후 버전은 각 프로젝트가 정한다.
 
 log() { printf '\n==> %s\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
@@ -159,13 +160,38 @@ install_tools() {
   log "mise 도구 (home/.config/mise/config.toml)"
   export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
   mise install -y
-  # ~/.tflint.hcl에 선언한 tflint 플러그인(aws·azurerm 등)을 받는다. 이미 있으면 건너뛴다.
-  if ! tflint --init --config "$HOME/.tflint.hcl" >/dev/null 2>&1; then
-    note "⚠️ tflint 플러그인 초기화 실패 — 나중에 'tflint --init --config ~/.tflint.hcl' 을 실행하십시오."
-  fi
 }
 
 # --- 5. Oh My Zsh와 플러그인 (커밋 고정) ---
+# 앱 개발 도구: Flutter(tidia-mobile), Rust(tidia-desktop). Java는 mise가 설치한다.
+# 둘 다 스스로 업데이트하는 도구라 이미 있으면 건드리지 않는다.
+install_app_sdks() {
+  log "앱 개발 도구 (Flutter, Rust)"
+  local flutter_dir="$HOME/flutter" tool
+  if [ ! -x "$flutter_dir/bin/flutter" ]; then
+    git clone -q --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$flutter_dir"
+    changed "Flutter $FLUTTER_VERSION 설치: $(tilde "$flutter_dir")"
+  fi
+  mkdir -p "$HOME/.local/bin"
+  for tool in flutter dart; do
+    if [ "$(readlink "$HOME/.local/bin/$tool" 2>/dev/null)" != "$flutter_dir/bin/$tool" ]; then
+      ln -sfn "$flutter_dir/bin/$tool" "$HOME/.local/bin/$tool"
+      changed "링크: ~/.local/bin/$tool"
+    fi
+  done
+  # 첫 실행 때 Dart SDK를 받는다. 실패해도 나머지 설치는 계속한다.
+  if ! "$flutter_dir/bin/flutter" --version >/dev/null 2>&1; then
+    note "⚠️ Flutter 초기화 실패 — 'flutter doctor' 로 확인하십시오."
+  fi
+
+  if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+    # 공식 설치 스크립트. --no-modify-path: PATH는 home/.zshenv가 ~/.cargo/env로 잡는다.
+    curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs |
+      sh -s -- -y -q --no-modify-path --default-toolchain stable
+    changed "Rust(rustup) 설치: ~/.cargo"
+  fi
+}
+
 clone_pinned() {
   local dest=$1 url=$2 sha=$3
   if [ -d "$dest/.git" ] && [ "$(git -C "$dest" rev-parse HEAD 2>/dev/null)" = "$sha" ]; then
@@ -301,21 +327,75 @@ setup_local_files() {
   fi
 }
 
+# macOS 앱 개발 IDE: Xcode(iOS)와 Android Studio(Android SDK·에뮬레이터).
+# 합쳐 15GB가 넘어, 다른 설치가 끝난 뒤 터미널에서 한 번 묻고 승인할 때만 설치한다.
+# 둘 다 있으면 묻지 않는다. 터미널이 아니면(CI 등) 건너뛴다.
+XCODE_APP_ID=497799835 # Mac App Store의 Xcode
+install_ides_macos() {
+  local xcode=/Applications/Xcode.app studio="/Applications/Android Studio.app"
+  local missing="" answer=""
+  [ -d "$xcode" ] || missing="Xcode"
+  [ -d "$studio" ] || missing="${missing:+$missing, }Android Studio"
+  [ -n "$missing" ] || return 0
+  if [ ! -t 0 ]; then
+    note "IDE 설치 건너뜀(터미널 아님): $missing"
+    return 0
+  fi
+  log "앱 개발 IDE"
+  read -r -p "    설치할까요? $missing (15GB 이상, 오래 걸림) [y/N] " answer || true
+  case "$answer" in
+  [yY]*) ;;
+  *)
+    note "건너뜀 — 다음에 install.sh를 실행하면 다시 묻습니다."
+    return 0
+    ;;
+  esac
+
+  if [ ! -d "$studio" ]; then
+    brew install --cask android-studio
+    changed "Android Studio 설치"
+  fi
+
+  if [ ! -d "$xcode" ]; then
+    # mas는 App Store에 로그인돼 있어야 한다. 실패하면 App Store의 Xcode 화면을 연다.
+    brew list mas >/dev/null 2>&1 || brew install mas
+    if mas install "$XCODE_APP_ID"; then
+      changed "Xcode 설치"
+    else
+      note "⚠️ App Store 자동 설치 실패 — 열린 App Store 화면에서 [받기]를 누르고, 끝나면 install.sh를 다시 실행하십시오."
+      open "macappstores://apps.apple.com/app/id$XCODE_APP_ID" || true
+    fi
+  fi
+  if [ -d "$xcode" ] && [ "$(xcode-select -p 2>/dev/null)" != "$xcode/Contents/Developer" ]; then
+    note "Xcode 설정(관리자 암호 필요): 개발 도구 경로 지정, 라이선스 동의, 첫 실행 구성"
+    sudo xcode-select -s "$xcode/Contents/Developer"
+    sudo xcodebuild -license accept
+    sudo xcodebuild -runFirstLaunch
+    changed "Xcode 개발 도구 경로 지정"
+  fi
+  if [ -d "$studio" ]; then
+    note "Android Studio를 한 번 실행해 SDK 설치 마법사를 마친 뒤 'flutter doctor --android-licenses' 를 실행하십시오."
+  fi
+}
+
 main() {
   detect_os
   if [ "$OS" = macos ]; then install_packages_macos; else install_packages_ubuntu; fi
   install_mise
   link_dotfiles
   install_tools
+  install_app_sdks
   install_zsh
   log "구 구조 흔적 정리"
   cleanup_legacy
   setup_local_files
+  if [ "$OS" = macos ]; then install_ides_macos; fi
 
   log "완료 — 변경 ${CHANGES}건"
   if [ -d "$BACKUP_DIR" ]; then note "옮긴 기존 파일: $(tilde "$BACKUP_DIR")"; fi
   note "새 셸 적용: exec zsh"
-  note "필요하면: gh auth login / gcloud auth login --no-launch-browser / infracost auth login"
+  note "앱 빌드 환경 확인: flutter doctor"
+  note "필요하면: gh auth login / gcloud auth login --no-launch-browser"
 }
 
 # source로 불러 개별 함수를 시험할 수 있게, 직접 실행할 때만 main을 돈다.
