@@ -327,6 +327,57 @@ setup_local_files() {
   fi
 }
 
+# macOS 앱 개발 IDE: Xcode(iOS)와 Android Studio(Android SDK·에뮬레이터).
+# 합쳐 15GB가 넘어, 다른 설치가 끝난 뒤 터미널에서 한 번 묻고 승인할 때만 설치한다.
+# 둘 다 있으면 묻지 않는다. 터미널이 아니면(CI 등) 건너뛴다.
+XCODE_APP_ID=497799835 # Mac App Store의 Xcode
+install_ides_macos() {
+  local xcode=/Applications/Xcode.app studio="/Applications/Android Studio.app"
+  local missing="" answer=""
+  [ -d "$xcode" ] || missing="Xcode"
+  [ -d "$studio" ] || missing="${missing:+$missing, }Android Studio"
+  [ -n "$missing" ] || return 0
+  if [ ! -t 0 ]; then
+    note "IDE 설치 건너뜀(터미널 아님): $missing"
+    return 0
+  fi
+  log "앱 개발 IDE"
+  read -r -p "    설치할까요? $missing (15GB 이상, 오래 걸림) [y/N] " answer || true
+  case "$answer" in
+  [yY]*) ;;
+  *)
+    note "건너뜀 — 다음에 install.sh를 실행하면 다시 묻습니다."
+    return 0
+    ;;
+  esac
+
+  if [ ! -d "$studio" ]; then
+    brew install --cask android-studio
+    changed "Android Studio 설치"
+  fi
+
+  if [ ! -d "$xcode" ]; then
+    # mas는 App Store에 로그인돼 있어야 한다. 실패하면 App Store의 Xcode 화면을 연다.
+    brew list mas >/dev/null 2>&1 || brew install mas
+    if mas install "$XCODE_APP_ID"; then
+      changed "Xcode 설치"
+    else
+      note "⚠️ App Store 자동 설치 실패 — 열린 App Store 화면에서 [받기]를 누르고, 끝나면 install.sh를 다시 실행하십시오."
+      open "macappstores://apps.apple.com/app/id$XCODE_APP_ID" || true
+    fi
+  fi
+  if [ -d "$xcode" ] && [ "$(xcode-select -p 2>/dev/null)" != "$xcode/Contents/Developer" ]; then
+    note "Xcode 설정(관리자 암호 필요): 개발 도구 경로 지정, 라이선스 동의, 첫 실행 구성"
+    sudo xcode-select -s "$xcode/Contents/Developer"
+    sudo xcodebuild -license accept
+    sudo xcodebuild -runFirstLaunch
+    changed "Xcode 개발 도구 경로 지정"
+  fi
+  if [ -d "$studio" ]; then
+    note "Android Studio를 한 번 실행해 SDK 설치 마법사를 마친 뒤 'flutter doctor --android-licenses' 를 실행하십시오."
+  fi
+}
+
 main() {
   detect_os
   if [ "$OS" = macos ]; then install_packages_macos; else install_packages_ubuntu; fi
@@ -338,15 +389,12 @@ main() {
   log "구 구조 흔적 정리"
   cleanup_legacy
   setup_local_files
+  if [ "$OS" = macos ]; then install_ides_macos; fi
 
   log "완료 — 변경 ${CHANGES}건"
   if [ -d "$BACKUP_DIR" ]; then note "옮긴 기존 파일: $(tilde "$BACKUP_DIR")"; fi
   note "새 셸 적용: exec zsh"
-  if [ "$OS" = macos ]; then
-    note "iOS·Android 빌드: App Store에서 Xcode, 'brew install --cask android-studio' 설치 후 'flutter doctor'"
-  else
-    note "Android 빌드: Android SDK 설치 후 'flutter doctor'"
-  fi
+  note "앱 빌드 환경 확인: flutter doctor"
   note "필요하면: gh auth login / gcloud auth login --no-launch-browser"
 }
 

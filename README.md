@@ -11,7 +11,7 @@ Ubuntu(WSL2 포함)와 macOS에서 같은 셸·Git·도구 환경을 만드는 �
 
 Homebrew 설치 스크립트는 서명을 검증할 방법이 없어 `install.sh`가 대신 실행하지 않습니다.
 
-iOS·Android 앱을 빌드하려면 App Store에서 Xcode, `brew install --cask android-studio`로 Android Studio를 설치한 뒤 `flutter doctor`로 확인합니다. 둘 다 용량이 커서 `install.sh`가 설치하지 않습니다.
+Xcode와 Android Studio는 합쳐 15GB가 넘어서, `install.sh`가 다른 설치를 모두 끝낸 뒤 설치할지 한 번 묻습니다. Xcode 자동 설치는 App Store에 로그인돼 있어야 하고, 실패하면 App Store의 Xcode 화면을 엽니다. 설치 후 Android Studio를 한 번 실행해 SDK 마법사를 마치고 `flutter doctor`로 확인합니다.
 
 ### 공통
 
@@ -34,6 +34,7 @@ WSL에서는 반드시 Linux 홈(`~/`) 아래에 클론합니다. `/mnt/c/` 아�
 6. Oh My Zsh와 플러그인을 고정 커밋으로 설치, Ubuntu는 로그인 셸을 zsh로 변경
 7. 예전 구조(`bootstrap.sh`·Ansible)가 남긴 끊긴 링크와 에이전트 훅 등록 정리
 8. `~/.zshrc.local`(시크릿용, 권한 600)과 `~/.gitconfig.local`(Git 이름·이메일) 준비
+9. macOS: Xcode·Android Studio가 없으면 설치할지 묻고, 승인하면 설치
 
 ## 구조
 
