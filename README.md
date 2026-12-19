@@ -6,10 +6,13 @@ Ubuntu(WSL2 포함)와 macOS에서 같은 셸·Git·도구 환경을 만드는 �
 
 ### macOS 사전 준비
 
-1. Xcode Command Line Tools: `xcode-select --install`
-2. Homebrew: <https://brew.sh> 안내대로 설치
+Xcode Command Line Tools만 먼저 설치합니다(git이 들어 있어 저장소를 클론할 수 있게 됨).
 
-Homebrew 설치 스크립트는 서명을 검증할 방법이 없어 `install.sh`가 대신 실행하지 않습니다.
+```bash
+xcode-select --install
+```
+
+Homebrew가 없으면 `install.sh`가 공식 설치 스크립트로 설치합니다(관리자 암호를 묻습니다).
 
 Xcode와 Android Studio는 합쳐 15GB가 넘어서, `install.sh`가 다른 설치를 모두 끝낸 뒤 설치할지 한 번 묻습니다. Xcode 자동 설치는 App Store에 로그인돼 있어야 하고, 실패하면 App Store의 Xcode 화면을 엽니다. 설치 후 Android Studio를 한 번 실행해 SDK 마법사를 마치고 `flutter doctor`로 확인합니다.
 
@@ -34,7 +37,7 @@ WSL에서는 반드시 Linux 홈(`~/`) 아래에 클론합니다. `/mnt/c/` 아�
 6. Oh My Zsh와 플러그인을 고정 커밋으로 설치, Ubuntu는 로그인 셸을 zsh로 변경
 7. 예전 구조(`bootstrap.sh`·Ansible)가 남긴 끊긴 링크와 에이전트 훅 등록 정리
 8. `~/.zshrc.local`(시크릿용, 권한 600)과 `~/.gitconfig.local`(Git 이름·이메일) 준비
-9. macOS: Xcode·Android Studio가 없으면 설치할지 묻고, 승인하면 설치
+9. macOS: 데스크톱 앱(`packages/Brewfile.apps`), Xcode·Android Studio가 없으면 각각 설치할지 묻고, 승인하면 설치
 
 ## 구조
 
@@ -54,6 +57,7 @@ Justfile             install / update / check
 | 하고 싶은 일 | 방법 |
 |---|---|
 | CLI 도구 추가·버전 변경 | `home/.config/mise/config.toml` 수정 후 `mise install` |
+| 맥 데스크톱 앱 추가·제거 | `packages/Brewfile.apps` 수정 후 `just install` |
 | OS 패키지 추가 | `packages/apt.txt`·`packages/Brewfile`에 추가 후 `just install` |
 | 설정 파일 추가 | `home/` 아래 같은 경로에 두고 `just install` |
 | 다른 머신 변경 받기 | `just update` |

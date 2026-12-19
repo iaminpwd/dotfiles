@@ -16,3 +16,5 @@ check:
     shellcheck install.sh
     shfmt -d -i 2 install.sh
     zsh -n home/.zshrc home/.zshenv home/.zprofile
+    # 워크플로 파일이 깨지면 CI가 아예 돌지 않으므로 로컬에서 먼저 파싱해 본다.
+    yq '.' .github/workflows/ci.yml >/dev/null

@@ -56,6 +56,12 @@ jobs:
           ./install.sh < /dev/null | tee "$RUNNER_TEMP/second.log"
           grep -q '완료 — 변경 0건' "$RUNNER_TEMP/second.log"
 
+      # 터미널이 아니면 앱 설치를 묻지 않고 건너뛰되, 설치할 앱 목록은 제대로 계산돼야 한다.
+      - name: Verify desktop app detection (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          grep -E '데스크톱 앱 설치 건너뜀\(터미널 아님\): .*chatgpt.*Magnet' "$RUNNER_TEMP/second.log"
+
       # 로그인 zsh에서 mise 도구가 시스템 도구보다 먼저 잡히는지 (macOS path_helper 포함)
       - name: Verify login shell
         shell: zsh -l {0}
