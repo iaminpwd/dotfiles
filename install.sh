@@ -349,7 +349,8 @@ setup_local_files() {
 install_apps_macos() {
   local file="$DOTFILES/packages/Brewfile.apps" answer="" missing
   # --no-upgrade: 설치돼 있으면 업데이트가 있어도 "있음"으로 본다(매번 다시 묻지 않게).
-  missing=$(brew bundle check --file="$file" --no-upgrade --verbose 2>/dev/null |
+  # 부족한 항목("→ Cask x needs to be installed.")은 stderr로 나온다.
+  missing=$(brew bundle check --file="$file" --no-upgrade --verbose 2>&1 >/dev/null |
     sed -n 's/^→ [A-Za-z]* \(.*\) needs to be installed.*/\1/p' | paste -sd, - | sed 's/,/, /g') || true
   [ -n "$missing" ] || return 0
   if [ ! -t 0 ]; then
