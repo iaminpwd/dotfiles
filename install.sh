@@ -65,10 +65,24 @@ install_packages_macos() {
   [ "$(id -u)" -ne 0 ] || die "macOS에서는 일반 사용자로 실행하십시오(Homebrew가 root를 거부합니다)."
   xcode-select -p >/dev/null 2>&1 || die "Xcode Command Line Tools가 없습니다: xcode-select --install"
   local brew
-  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-    [ -x "$brew" ] && break
-  done
-  [ -x "$brew" ] || die "Homebrew가 없습니다. https://brew.sh 안내대로 설치한 뒤 다시 실행하십시오."
+  find_brew() {
+    for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+      if [ -x "$brew" ]; then return 0; fi
+    done
+    return 1
+  }
+  if ! find_brew; then
+    # 공식 설치 스크립트(서명 검증 수단이 없어 HTTPS 전송만 믿는다). 관리자 암호를 묻는다.
+    [ -t 0 ] || die "Homebrew가 없습니다. 터미널에서 install.sh를 실행하면 설치합니다."
+    log "Homebrew 설치 (관리자 암호 필요)"
+    local tmp
+    tmp=$(mktemp)
+    curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o "$tmp"
+    /bin/bash "$tmp"
+    rm -f "$tmp"
+    find_brew || die "Homebrew 설치 후에도 brew를 찾지 못했습니다."
+    changed "Homebrew 설치"
+  fi
   eval "$("$brew" shellenv)"
   log "Homebrew 패키지 (packages/Brewfile)"
   brew bundle --file="$DOTFILES/packages/Brewfile" --no-upgrade

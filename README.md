@@ -6,10 +6,13 @@ Ubuntu(WSL2 포함)와 macOS에서 같은 셸·Git·도구 환경을 만드는 �
 
 ### macOS 사전 준비
 
-1. Xcode Command Line Tools: `xcode-select --install`
-2. Homebrew: <https://brew.sh> 안내대로 설치
+Xcode Command Line Tools만 먼저 설치합니다(git이 들어 있어 저장소를 클론할 수 있게 됨).
 
-Homebrew 설치 스크립트는 서명을 검증할 방법이 없어 `install.sh`가 대신 실행하지 않습니다.
+```bash
+xcode-select --install
+```
+
+Homebrew가 없으면 `install.sh`가 공식 설치 스크립트로 설치합니다(관리자 암호를 묻습니다).
 
 Xcode와 Android Studio는 합쳐 15GB가 넘어서, `install.sh`가 다른 설치를 모두 끝낸 뒤 설치할지 한 번 묻습니다. Xcode 자동 설치는 App Store에 로그인돼 있어야 하고, 실패하면 App Store의 Xcode 화면을 엽니다. 설치 후 Android Studio를 한 번 실행해 SDK 마법사를 마치고 `flutter doctor`로 확인합니다.
 
