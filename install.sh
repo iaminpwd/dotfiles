@@ -330,6 +330,35 @@ setup_local_files() {
 # macOS 앱 개발 IDE: Xcode(iOS)와 Android Studio(Android SDK·에뮬레이터).
 # 합쳐 15GB가 넘어, 다른 설치가 끝난 뒤 터미널에서 한 번 묻고 승인할 때만 설치한다.
 # 둘 다 있으면 묻지 않는다. 터미널이 아니면(CI 등) 건너뛴다.
+# macOS 데스크톱 앱(packages/Brewfile.apps). 다른 설치가 끝난 뒤 한 번 묻고 승인할 때만 설치한다.
+# 모두 설치돼 있으면 묻지 않는다. 터미널이 아니면(CI 등) 건너뛴다.
+install_apps_macos() {
+  local file="$DOTFILES/packages/Brewfile.apps" answer="" missing
+  # --no-upgrade: 설치돼 있으면 업데이트가 있어도 "있음"으로 본다(매번 다시 묻지 않게).
+  missing=$(brew bundle check --file="$file" --no-upgrade --verbose 2>/dev/null |
+    sed -n 's/^→ [A-Za-z]* \(.*\) needs to be installed.*/\1/p' | paste -sd, - | sed 's/,/, /g') || true
+  [ -n "$missing" ] || return 0
+  if [ ! -t 0 ]; then
+    note "데스크톱 앱 설치 건너뜀(터미널 아님): $missing"
+    return 0
+  fi
+  log "데스크톱 앱 (packages/Brewfile.apps)"
+  read -r -p "    설치할까요? $missing [y/N] " answer || true
+  case "$answer" in
+  [yY]*) ;;
+  *)
+    note "건너뜀 — 다음에 install.sh를 실행하면 다시 묻습니다."
+    return 0
+    ;;
+  esac
+  # 앱 하나가 실패해도 나머지는 설치되도록 실패를 경고로만 남긴다.
+  if brew bundle --file="$file" --no-upgrade; then
+    changed "데스크톱 앱 설치"
+  else
+    note "⚠️ 일부 앱 설치 실패 — 위 로그를 확인하십시오. App Store 앱은 App Store 로그인이 필요합니다."
+  fi
+}
+
 XCODE_APP_ID=497799835 # Mac App Store의 Xcode
 install_ides_macos() {
   local xcode=/Applications/Xcode.app studio="/Applications/Android Studio.app"
@@ -389,7 +418,10 @@ main() {
   log "구 구조 흔적 정리"
   cleanup_legacy
   setup_local_files
-  if [ "$OS" = macos ]; then install_ides_macos; fi
+  if [ "$OS" = macos ]; then
+    install_apps_macos
+    install_ides_macos
+  fi
 
   log "완료 — 변경 ${CHANGES}건"
   if [ -d "$BACKUP_DIR" ]; then note "옮긴 기존 파일: $(tilde "$BACKUP_DIR")"; fi

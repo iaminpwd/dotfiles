@@ -1,0 +1,25 @@
+# macOS 데스크톱 앱. install.sh가 마지막에 한 번 묻고, 승인하면 설치한다(이미 있는 앱은 건너뜀).
+# App Store 앱(mas)은 App Store에 로그인돼 있어야 하고, 유료 앱은 그 계정으로 구매한 것만 받는다.
+brew "mas"
+
+# 브라우저
+cask "brave-browser"
+cask "google-chrome"
+cask "naver-whale"
+
+# AI
+cask "claude"
+cask "chatgpt"
+cask "google-gemini" # macOS 15 이상
+cask "antigravity"
+
+# 생산성·유틸리티
+cask "notion"
+cask "keka"                    # 압축
+cask "iina"                    # 동영상 플레이어
+cask "logi-options+"           # 처음 실행 때 손쉬운 사용·입력 모니터링 권한 허용
+cask "private-internet-access" # 처음 연결 때 VPN 구성 허용
+
+# App Store
+mas "KakaoTalk", id: 869223134
+mas "Magnet", id: 441258766 # 유료(구매한 계정)

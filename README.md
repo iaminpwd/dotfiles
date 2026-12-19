@@ -34,7 +34,7 @@ WSL에서는 반드시 Linux 홈(`~/`) 아래에 클론합니다. `/mnt/c/` 아�
 6. Oh My Zsh와 플러그인을 고정 커밋으로 설치, Ubuntu는 로그인 셸을 zsh로 변경
 7. 예전 구조(`bootstrap.sh`·Ansible)가 남긴 끊긴 링크와 에이전트 훅 등록 정리
 8. `~/.zshrc.local`(시크릿용, 권한 600)과 `~/.gitconfig.local`(Git 이름·이메일) 준비
-9. macOS: Xcode·Android Studio가 없으면 설치할지 묻고, 승인하면 설치
+9. macOS: 데스크톱 앱(`packages/Brewfile.apps`), Xcode·Android Studio가 없으면 각각 설치할지 묻고, 승인하면 설치
 
 ## 구조
 
@@ -54,6 +54,7 @@ Justfile             install / update / check
 | 하고 싶은 일 | 방법 |
 |---|---|
 | CLI 도구 추가·버전 변경 | `home/.config/mise/config.toml` 수정 후 `mise install` |
+| 맥 데스크톱 앱 추가·제거 | `packages/Brewfile.apps` 수정 후 `just install` |
 | OS 패키지 추가 | `packages/apt.txt`·`packages/Brewfile`에 추가 후 `just install` |
 | 설정 파일 추가 | `home/` 아래 같은 경로에 두고 `just install` |
 | 다른 머신 변경 받기 | `just update` |
