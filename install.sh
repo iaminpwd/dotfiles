@@ -15,7 +15,7 @@ CHANGES=0
 MISE_VERSION="2026.11.15"
 MISE_GPG_FP="24853EC9F655CE80B48E6C3A8B81C9D17413A06D"   # https://mise.jdx.dev/installing-mise.html
 DOCKER_GPG_FP="9DC858229FC7DD38854AE2D88D81803C0EBFCD88" # https://docs.docker.com/engine/install/ubuntu/
-FLUTTER_VERSION="3.50.3"                                 # 새 설치에만 쓴다. 이후 버전은 각 프로젝트가 정한다.
+FLUTTER_VERSION="3.50.4"                                 # 새 설치에만 쓴다. 이후 버전은 각 프로젝트가 정한다.
 
 log() { printf '\n==> %s\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
