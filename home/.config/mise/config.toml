@@ -6,7 +6,7 @@
 node = "24.22.3"
 python = "3.14.11"
 # Android 빌드(Gradle)용. mise가 JAVA_HOME도 잡는다.
-java = "temurin-21.0.13+9.0.LTS"
+java = "temurin-21.0.13+100000002.0.LTS"
 
 # 클라우드·GitHub
 gh = "2.107.0"
